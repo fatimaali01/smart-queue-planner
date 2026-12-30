@@ -172,3 +172,4 @@ form + .hint { margin-top: 12px; }
 #preview:empty { display: none; }
 .options button { margin-top: 12px; }
 .options details { margin-top: 10px; }
+.people button { margin-top: 6px; }

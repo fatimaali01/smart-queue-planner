@@ -18,6 +18,8 @@ This web app plans a clinic day with time windows, priorities, doctor hours and 
 - Patients see when their time changed, and staff get a list of patients to inform
 - Doctor absences and re-planning: compare two plans and choose one
 - Undo for the last staff change
+- Waiting patients are offered a free slot with another doctor
+- All open tabs of the same browser update at once
 - Calendar export (`.ics`) for one appointment or the whole day
 - Comparison with first come, first served, with an experiment you can run live
 - Works on phones, tablets and computers

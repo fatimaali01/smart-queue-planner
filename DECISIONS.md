@@ -40,5 +40,9 @@ An absence can move many people, so staff see both plans and choose. Bookings an
 A moved patient sees the old and new time in their account, and staff get a list to call. If a time changes twice before the patient is told, the notice still shows the time they know.
 **Trade-off:** no SMS or email, because that needs a server.
 
-### 11. The baseline keeps existing slots
+### 11. The chosen doctor is a hard rule, but we offer others
+**Why:** a patient waited for one doctor while another was free at the same time, and the screen did not say so. Now staff and the patient see a button for that slot.
+**Trade-off:** somebody has to press it. Booking another doctor automatically would ignore what the patient asked for.
+
+### 12. The baseline keeps existing slots
 First come, first served could restart from zero after each change, but that would make it look worse than it is. Ours only places people who lost their slot.

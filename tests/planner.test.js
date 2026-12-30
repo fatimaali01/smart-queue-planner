@@ -162,3 +162,12 @@ test("a patient who goes to the waiting list is not listed as a change", () => {
   assert.strictEqual(decision.plan[2], undefined);
   assert.deepStrictEqual(decision.changes, []);
 });
+
+test("a waiting patient is offered a free slot with another doctor", () => {
+  const p = problem([patient(1, { to: 570 }), patient(2, { to: 570, doctorId: 1 })],
+    { current: { 1: { doctorId: 1, start: 540 } } });
+  const { plan } = app.decide(p, false);
+  assert.strictEqual(plan[2], undefined); // the agent respects the wish
+  assert.deepStrictEqual(app.otherDoctorSlot(p.requests[1], plan, p), { doctorId: 2, start: 540 });
+  assert.strictEqual(app.otherDoctorSlot(p.requests[0], plan, p), null);
+});

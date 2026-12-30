@@ -95,6 +95,13 @@ function addRequest(request) {
   return { id, decision: replan(request.date, `${request.name} asked for an appointment`) };
 }
 
+// The patient agreed to see another doctor.
+function acceptAnyDoctor(id) {
+  const request = db.requests.find(r => r.id === id);
+  request.doctorId = null;
+  return replan(request.date, `${request.name} accepted another doctor`);
+}
+
 function cancelRequest(id) {
   const request = db.requests.find(r => r.id === id);
   db.requests = db.requests.filter(r => r.id !== id);

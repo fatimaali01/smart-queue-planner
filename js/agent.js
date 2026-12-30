@@ -54,6 +54,14 @@ function explain(chosen, other) {
   return `${chosen.name} was chosen: ${reasons.join(", ")} (cost ${a.cost} against ${b.cost}).`;
 }
 
+// For a waiting patient who asked for one doctor: the first free slot with
+// another doctor, or null. The agent does not take it without asking.
+function otherDoctorSlot(request, plan, problem) {
+  if (!request.doctorId || plan[request.id]) return null;
+  const anyDoctor = { ...request, doctorId: null };
+  return getDomain(anyDoctor, problem).find(s => fits(anyDoctor, s, plan, problem)) || null;
+}
+
 function clock(minutes) {
   return Math.floor(minutes / 60) + ":" + String(minutes % 60).padStart(2, "0");
 }

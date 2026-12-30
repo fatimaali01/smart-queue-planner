@@ -59,20 +59,24 @@ function scheduleScreen(date) {
       <div><b>${Math.round(n.wait)}<small> min</small></b> average wait</div>
       <div><b>${ROOMS}</b> rooms for ${DOCTORS.length} doctors</div>
     </div>
+    ${waiting.length || noticesOn(date).length ? `<div class="halves">${waitingList(waiting, plan, problem)}${informList(date)}</div>` : ""}
     <div class="columns">
       <section class="schedule">
         <div class="title"><h2>Appointments</h2><span>${pill(1)} ${pill(2)} ${pill(3)}</span></div>
         ${dayGrid(problem, plan)}${dayList(problem, plan)}
       </section>
-      <div>
-        <section><h2>Waiting list</h2>${waiting.length
-          ? `<ul class="people">${waiting.map(r => `<li><span><b>${safe(r.name)}</b><small>${serviceName(r.serviceId)}, ${clock(r.from)} to ${clock(r.to)}</small><small>${waitingReason(r, problem)}</small></span>${pill(r.priority)}</li>`).join("")}</ul>
-             <p class="hint">The agent tries these patients again after every change.</p>`
-          : `<p class="hint">Everyone has a slot.</p>`}</section>
-        ${informList(date)}
-        <section><h2>Agent decisions</h2><ol class="log">${log.slice(0, 5).map(logItem).join("")}</ol></section>
-      </div>
+      <section><h2>Agent decisions</h2><ol class="log">${log.slice(0, 5).map(logItem).join("")}</ol></section>
     </div>`;
+}
+
+function waitingList(waiting, plan, problem) {
+  if (!waiting.length) return "";
+  return `<section><h2>Waiting list (${waiting.length})</h2><ul class="people">${waiting.map(r => {
+    const other = otherDoctorSlot(r, plan, problem);
+    return `<li><span><b>${safe(r.name)}</b><small>${serviceName(r.serviceId)}, ${clock(r.from)} to ${clock(r.to)}</small>
+      <small>${waitingReason(r, problem)}</small>
+      ${other ? `<button onclick="takeOtherDoctor(${r.id})">Book ${slotText(other)}</button>` : ""}</span>${pill(r.priority)}</li>`;
+  }).join("")}</ul><p class="hint">The agent tries these patients again after every change. Ask the patient before booking another doctor.</p></section>`;
 }
 
 function waitingReason(request, problem) {
@@ -85,6 +89,12 @@ function logItem(item) {
   return `<li><b>${safe(item.title)}</b> <small>${item.time}</small><p>${safe(item.reason)}</p>
     ${item.changes.length ? `<details><summary>${item.changes.length} change${item.changes.length > 1 ? "s" : ""}</summary>
       <ul>${item.changes.map(c => `<li>${safe(c)}</li>`).join("")}</ul></details>` : ""}</li>`;
+}
+
+// Shown until the patient is informed
+function movedTag(r) {
+  if (!r.notice) return "";
+  return r.notice.old ? " <i>Moved</i>" : " <i>New</i>";
 }
 
 const ROW = 26; // height of 15 minutes in pixels
@@ -104,7 +114,7 @@ function dayGrid(problem, plan) {
       if (!slot || slot.doctorId !== d.id) continue;
       html += `<div class="visit ${PRIORITY_NAMES[r.priority].toLowerCase()}" style="top:${top(slot.start) + 1}px;height:${r.minutes / STEP * ROW - 2}px"
         title="${safe(r.name)}, ${serviceName(r.serviceId)}, ${clock(slot.start)} to ${clock(slot.start + r.minutes)}">
-        <b>${safe(r.name)}</b>${r.notice ? " <i>Moved</i>" : ""} <span>${clock(slot.start)}${r.minutes > 15 ? ", " + serviceName(r.serviceId) : ""}</span></div>`;
+        <b>${safe(r.name)}</b>${movedTag(r)} <span>${clock(slot.start)}${r.minutes > 15 ? ", " + serviceName(r.serviceId) : ""}</span></div>`;
     }
     return `<div class="doctor"><h3>${d.name}</h3><div class="lane" style="height:${height}px">${html}</div></div>`;
   }).join("");
@@ -115,7 +125,7 @@ function dayGrid(problem, plan) {
 function dayList(problem, plan) {
   const booked = problem.requests.filter(r => plan[r.id]).sort((a, b) => plan[a.id].start - plan[b.id].start);
   return `<ul class="people daylist">${booked.map(r => `<li><time>${clock(plan[r.id].start)}</time><span><b>${safe(r.name)}</b>
-    <small>${serviceName(r.serviceId)}, ${DOCTORS.find(d => d.id === plan[r.id].doctorId).name}</small>${r.notice ? "<i>Moved</i>" : ""}</span>${pill(r.priority)}</li>`).join("")}</ul>`;
+    <small>${serviceName(r.serviceId)}, ${DOCTORS.find(d => d.id === plan[r.id].doctorId).name}</small>${movedTag(r)}</span>${pill(r.priority)}</li>`).join("")}</ul>`;
 }
 
 // ---------- STAFF: PATIENTS ----------
@@ -275,12 +285,14 @@ function myScreen() {
 function ticket(r) {
   const slot = planOn(r.date)[r.id];
   const canChange = r.date > dayText(0);
+  const other = canChange ? otherDoctorSlot(r, planOn(r.date), buildProblem(r.date)) : null;
   return `<article class="ticket ${slot ? "" : "waiting"}"><div class="when">${slot ? clock(slot.start) : "Waiting"}</div>
     <div><b>${serviceName(r.serviceId)}</b> for ${safe(r.name)}<br>${niceDate(r.date)}${slot ? ", " + DOCTORS.find(d => d.id === slot.doctorId).name : ""}
-      <p class="hint">${slot ? "" : "No slot is free yet. We try again after every change. "}Priority: ${PRIORITY_NAMES[r.priority]} (${safe(r.reason)})</p>
+      <p class="hint">${slot ? "" : other ? "Your doctor is full, but another doctor is free. " : "No slot is free yet. We try again after every change. "}Priority: ${PRIORITY_NAMES[r.priority]} (${safe(r.reason)})</p>
       ${r.notice ? `<div class="changed"><b>${!r.notice.old ? "Good news, you have a slot" : r.notice.now ? "Your time has changed" : "Your slot is no longer available"}</b>
         <p>${noticeText(r.notice)}</p><p>${r.notice.now ? "It is still inside the hours you gave us. If it does not suit you, cancel below." : "You are on the waiting list and we keep trying."}</p>
         <button onclick="markInformed(${r.id})">OK, I have seen this</button></div>` : ""}
       ${slot ? `<button onclick="exportOne(${r.id})">Add to calendar</button>` : ""}
+      ${other ? `<button class="main" onclick="takeOtherDoctor(${r.id})">Take ${slotText(other)}</button>` : ""}
       ${canChange ? `<button onclick="cancelFromPatient(${r.id})">Cancel</button>` : ""}</div></article>`;
 }

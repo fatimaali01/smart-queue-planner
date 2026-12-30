@@ -12,6 +12,7 @@ AI wrote most of the first version of the code, tests and documents from our ins
 | "Don't use an advanced tech stack like Flask, as it will be difficult to defend or explain." | Python was removed and everything was rewritten in plain JavaScript |
 | "I don't think it's fair to move all the slots with one urgency, and that toast shows a long detail that is hard to remember." | Limit of 2 moves per change, and a before and after table instead of the pop-up |
 | "Patients would already have confirmation, so we have to update them as well." | Notice for the patient and a list of patients to inform |
+| "Waiting list is not cleared instantly. Make sure data reflects instantly." | Offer of another free doctor, waiting list moved to the top, and live updates between tabs |
 
 ## Problems found and corrected
 
@@ -25,7 +26,7 @@ AI wrote most of the first version of the code, tests and documents from our ins
 
 ## How the code was checked
 
-- 17 automatic tests, including one that compares A* with trying every combination
+- 18 automatic tests, including one that compares A* with trying every combination
 - `findViolations` checks finished plans separately from the planners
 - Login, booking, undo, absence and export tried in the browser at phone, tablet and desktop sizes
 
