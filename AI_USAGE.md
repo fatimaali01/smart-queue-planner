@@ -15,6 +15,7 @@ AI wrote most of the first version of the code, tests and documents from our ins
 | "Waiting list is not cleared instantly. Make sure data reflects instantly." | Offer of another free doctor, waiting list moved to the top, and live updates between tabs |
 | "Remove re-plan day and compare, they are making things complicated." | Both removed from the app, together with the sample day |
 | "So 2 rooms are hardcoded? Should be a section in doctors tab." | Hours and rooms section in the Doctors screen |
+| "Calm medical blue" (Hamna, redesign) | New colours and heading font in `css/style.css` |
 
 ## Problems found and corrected
 
