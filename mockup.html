@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Queue planner</title>
+<style>
+:root{
+  color-scheme:light dark;
+  --page:#f4f5f9;--panel:#fff;--ink:#1b1d2e;--soft:#5a5e76;--line:#dfe1ea;--closed:#eceef4;
+  --accent:#4338a8;--on-accent:#fff;--accent-tint:#ebe9fb;
+  --urgent:#c02b3c;--urgent-bg:#fde8ea;--urgent-ink:#7d1522;
+  --high:#c27a0a;--high-bg:#fdf0d8;--high-ink:#6b4100;
+  --routine:#2374ab;--routine-bg:#e3f0fa;--routine-ink:#0f4469;
+  --good:#1a7350;--base:#9a9eb3;
+}
+@media (prefers-color-scheme:dark){:root{
+  --page:#12131c;--panel:#1b1d2a;--ink:#eceef8;--soft:#a5a9c0;--line:#30334a;--closed:#151621;
+  --accent:#a79ff5;--on-accent:#17142f;--accent-tint:#2b2850;
+  --urgent:#f0707f;--urgent-bg:#46202a;--urgent-ink:#ffd5da;
+  --high:#e5a43b;--high-bg:#41311a;--high-ink:#ffe3b0;
+  --routine:#63b0e3;--routine-bg:#1c3548;--routine-ink:#cfe9fb;
+  --good:#5fcb9e;--base:#6d7189;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,p,dl,dd{margin:0}
+h1{font-size:18px;font-weight:650;letter-spacing:-.01em}
+h2{font-size:15px;font-weight:650}
+.soft{color:var(--soft)}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:7px 13px;font-weight:550}
+.btn:hover{border-color:var(--soft)}
+.btn.main{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.danger{color:var(--urgent);border-color:var(--urgent);width:100%}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:14px 24px;background:var(--panel);border-bottom:1px solid var(--line)}
+header div{margin-right:auto}
+main{max-width:1440px;margin:auto;padding:20px 24px 40px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr) 300px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.score{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.score>div{padding:16px 20px}
+.score>div+div{border-left:1px solid var(--line)}
+.pair{display:grid;grid-template-columns:56px minmax(0,1fr) 62px;gap:4px 10px;align-items:center;margin-top:10px}
+.pair b{text-align:right;white-space:nowrap}
+.pair .us{font-size:18px;color:var(--accent)}
+.bar{height:8px;border-radius:0 4px 4px 0;background:var(--base);transition:width .3s}
+.bar.us-bar{background:var(--accent)}
+.head{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:14px 18px}
+.head h2{margin-right:auto}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{border:0;background:none;padding:6px 11px;color:var(--soft)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg [aria-pressed=true]{background:var(--accent-tint);color:var(--ink);font-weight:600}
+.scroll{overflow-x:auto}
+.gantt{min-width:820px;padding:0 18px 6px}
+.lane,.axis{display:grid;grid-template-columns:104px minmax(0,1fr)}
+.axis .track{height:22px}
+.axis span{position:absolute;transform:translateX(-50%);font-size:12px;color:var(--soft)}
+.axis span:first-child{transform:none}.axis span:last-child{transform:translateX(-100%)}
+.lane{border-top:1px solid var(--line)}
+.lane>p{align-self:center;font-weight:600}
+.lane small{display:block;font-weight:400;color:var(--soft)}
+.track{position:relative;height:74px}
+.lane .track{background:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 20%)}
+.closed,.win,.now{position:absolute;top:0;bottom:0}
+.closed{z-index:1;background:var(--closed);font-size:12px;color:var(--soft);display:grid;place-items:center}
+.win{background:var(--accent-tint);border-inline:2px solid var(--accent)}
+.now{width:2px;background:var(--ink);pointer-events:none;z-index:3}
+.appt{position:absolute;top:9px;bottom:9px;margin:0 1px;border:0;border-left:4px solid var(--c);background:var(--b);color:var(--i);border-radius:5px;padding:5px 7px;text-align:left;overflow:hidden;white-space:nowrap;font-size:12px;line-height:1.35;z-index:2}
+.appt strong{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis}
+.appt[aria-pressed=true]{box-shadow:0 0 0 2px var(--accent)}
+.appt.done{opacity:.62}
+.p1{--c:var(--urgent);--b:var(--urgent-bg);--i:var(--urgent-ink)}
+.p2{--c:var(--high);--b:var(--high-bg);--i:var(--high-ink)}
+.p3{--c:var(--routine);--b:var(--routine-bg);--i:var(--routine-ink)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;padding:10px 18px 14px;border-top:1px solid var(--line);font-size:12px;color:var(--soft)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:6px}
+aside{padding:16px 18px;display:flex;flex-direction:column;gap:14px}
+aside dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px}
+aside dt{color:var(--soft)}aside dd{text-align:right;font-weight:550}
+.tag{display:inline-block;background:var(--b);color:var(--i);border-radius:5px;padding:2px 8px;font-size:12px;font-weight:600}
+#log{border-top:1px solid var(--line);padding-top:14px}
+#log ul{margin:8px 0 0;padding:0;list-style:none}
+#log li{padding:5px 0;display:flex;justify-content:space-between;gap:10px}
+.list{grid-column:1/-1}
+table{width:100%;border-collapse:collapse;min-width:760px}
+th,td{white-space:nowrap;padding:8px 18px;text-align:left;border-top:1px solid var(--line)}
+th{font-weight:550;color:var(--soft);font-size:12px}
+.num{text-align:right}
+td button{border:0;background:none;padding:0;font-weight:600;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.bad{color:var(--urgent);font-weight:600}.moved{color:var(--accent);font-weight:600}
+@media(max-width:1000px){.score{grid-template-columns:1fr 1fr}.score>div:nth-child(3){border-left:0}.score>div:nth-child(n+3){border-top:1px solid var(--line)}main{grid-template-columns:minmax(0,1fr);padding:14px}}
+@media(max-width:640px){.score{grid-template-columns:1fr}.score>div+div{border-left:0;border-top:1px solid var(--line)}header{padding:14px}}
+@media(prefers-reduced-motion:reduce){.bar{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Smart Queue</h1><p class="soft">Clinic day plan, Wednesday 23 December. Sample data.</p></div>
+  <button class="btn" id="reset">Reset day</button>
+  <button class="btn main" id="export">Export calendar</button>
+</header>
+<main>
+  <section class="panel score" id="score" aria-label="Planner compared with first come, first served"></section>
+  <section class="panel">
+    <div class="head">
+      <h2>Schedule</h2>
+      <div class="seg" id="mode" role="group" aria-label="Plan shown"><button data-v="plan">Planner</button><button data-v="fcfs">First come, first served</button></div>
+      <div class="seg" id="by" role="group" aria-label="Group by"><button data-v="doc">Clinicians</button><button data-v="room">Rooms</button></div>
+    </div>
+    <div class="scroll"><div class="gantt" id="gantt"></div></div>
+    <div class="legend"><span class="p1"><i></i>Urgent</span><span class="p2"><i></i>High</span><span class="p3"><i></i>Routine</span><span>Vertical line: now, 10:15. Faded: already started. Waits count only patients who were seen.</span></div>
+  </section>
+  <aside class="panel"><div id="detail"></div><div id="log" aria-live="polite"></div></aside>
+  <section class="panel list"><div class="head"><h2>Appointments</h2><span class="soft">In the order requests arrived</span></div><div class="scroll"><table id="table"></table></div></section>
+</main>
+<script>
+const DAY=300, NOW=75, STEP=15;
+const DOCS={Patel:{open:[0,240],note:'until 13:00'},Yoon:{open:[0,300],note:'all day'},Haddad:{open:[60,300],note:'from 10:00'}};
+const ROOMS=['Room A','Room B'];
+const PRIORITY={1:'Urgent',2:'High',3:'Routine'};
+const WAIT_WEIGHT={1:4,2:2,3:1}, MISS_COST={1:2400,2:1200,3:600}, MOVE_COST=40;
+// name, minutes, priority, window start, latest start, clinicians
+const REQUESTS=[
+ ['Priya Nair',45,3,0,180,['Patel','Yoon']],
+ ['Tom Brecker',45,3,0,210,['Yoon']],
+ ['Amir Khan',30,2,0,45,['Patel']],
+ ['Mei Zhang',30,3,30,240,['Yoon','Haddad']],
+ ['Sara Lin',45,2,45,105,['Yoon','Patel']],
+ ['David Osei',45,3,60,240,['Haddad','Yoon']],
+ ['Lena Fischer',30,3,60,210,['Patel']],
+ ['James Wu',45,1,75,105,['Patel','Haddad']],
+ ['Fatima Rawi',30,2,90,135,['Haddad']],
+ ['Omar Aziz',45,3,90,240,['Yoon','Haddad']],
+ ['Grace Kim',30,1,120,135,['Patel','Yoon']],
+ ['Noah Berg',30,3,120,255,['Yoon','Haddad']],
+ ['Ines Costa',30,2,150,180,['Patel']],
+ ['Raj Mehta',45,2,165,210,['Haddad','Yoon']],
+ ['Ella Novak',30,1,195,210,['Yoon','Haddad']],
+ ['Sam Doyle',30,3,180,270,['Haddad','Yoon']]
+].map(([name,dur,pri,from,to,docs],id)=>({id,name,dur,pri,from,to,docs}));
+
+const clock=m=>`${9+Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`;
+const overlaps=(a,s,e)=>a.start<e&&s<a.end;
+
+function place(r,used,earliest){
+  for(let s=Math.max(r.from,earliest);s<=r.to;s+=STEP){
+    const e=s+r.dur;
+    const busy=used.filter(u=>overlaps(u,s,e));
+    const doc=r.docs.find(d=>s>=DOCS[d].open[0]&&e<=DOCS[d].open[1]&&!busy.some(u=>u.doc===d));
+    const room=ROOMS.find(x=>!busy.some(u=>u.room===x));
+    if(doc&&room)return {id:r.id,start:s,end:e,doc,room};
+  }
+  return null;
+}
+function build(order,kept,earliest){
+  const used=[...kept];
+  for(const r of order){const p=place(r,used,earliest);if(p)used.push(p)}
+  return used;
+}
+const at=(plan,id)=>plan.find(p=>p.id===id);
+const isMoved=(p,old)=>!!old&&(!p||p.start!==old.start||p.doc!==old.doc||p.room!==old.room);
+function stats(plan,live,prev){
+  let missed=0,wait=0,firstWait=0,first=0,moved=0,cost=0;
+  for(const r of live){
+    const p=at(plan,r.id);
+    if(p){wait+=p.start-r.from;if(r.pri<3){first++;firstWait+=p.start-r.from}cost+=(p.start-r.from)*WAIT_WEIGHT[r.pri]}
+    else{missed++;cost+=MISS_COST[r.pri]}
+    if(prev&&isMoved(p,at(prev,r.id))){moved++;cost+=MOVE_COST}
+  }
+  return {missed,firstWait:first?firstWait/first:0,wait:plan.length?wait/plan.length:0,moved,cost};
+}
+function splitStarted(live,prev){
+  const locked=prev?prev.filter(p=>p.start<NOW&&live.some(r=>r.id===p.id)):[];
+  return {locked,open:live.filter(r=>!locked.some(p=>p.id===r.id)),earliest:prev?NOW:0};
+}
+function fcfs(live,prev){
+  const {locked,open,earliest}=splitStarted(live,prev);
+  return build(open,locked,earliest);
+}
+function optimise(live,prev){
+  const {locked,open,earliest}=splitStarted(live,prev);
+  let seed=7;const rnd=n=>{seed=(seed*1103515245+12345)%2147483648;return Math.floor(seed/2147483648*n)};
+  const run=s=>{
+    const kept=prev?prev.filter(p=>s.keep.has(p.id)):[];
+    const plan=build(s.order.filter(r=>!s.keep.has(r.id)),[...locked,...kept],earliest);
+    return {plan,cost:stats(plan,live,prev).cost};
+  };
+  const keep=new Set(prev?open.filter(r=>at(prev,r.id)).map(r=>r.id):[]);
+  const starts=[{order:[...open],keep},{order:[...open].sort((a,b)=>a.to-b.to),keep},{order:[...open].sort((a,b)=>a.pri-b.pri||a.to-b.to),keep}];
+  let best=null;
+  for(const first of starts){
+    let cur=first,res=run(cur);
+    if(!best||res.cost<best.cost)best=res;
+    for(let i=0;i<2500&&open.length;i++){
+      const next={order:[...cur.order],keep:new Set(cur.keep)};
+      const [x]=next.order.splice(rnd(open.length),1);next.order.splice(rnd(open.length),0,x);
+      if(prev&&rnd(2)){const id=open[rnd(open.length)].id;if(!next.keep.delete(id)&&at(prev,id))next.keep.add(id)}
+      const out=run(next);
+      if(out.cost<=res.cost){cur=next;res=out;if(res.cost<best.cost)best=res}
+    }
+  }
+  return best.plan;
+}
+
+let state;
+const view={mode:'plan',by:'doc',sel:7};
+function reset(){
+  state={live:[...REQUESTS],plan:optimise(REQUESTS,null),fcfs:fcfs(REQUESTS,null),prev:null,cancelled:null,moves:{plan:0,fcfs:0}};
+}
+function cancel(id){
+  const live=state.live.filter(r=>r.id!==id),prev={plan:state.plan,fcfs:state.fcfs};
+  const plan=optimise(live,prev.plan),base=fcfs(live,prev.fcfs);
+  state={live,plan,fcfs:base,prev,cancelled:REQUESTS[id],moves:{
+    plan:state.moves.plan+stats(plan,live,prev.plan).moved,
+    fcfs:state.moves.fcfs+stats(base,live,prev.fcfs).moved}};
+  view.sel=null;
+}
+
+const $=id=>document.getElementById(id);
+const pct=m=>m/DAY*100+'%';
+function render(){
+  const a=stats(state.plan,state.live),b=stats(state.fcfs,state.live);
+  const plan=state[view.mode],prev=state.prev&&state.prev[view.mode];
+  const score=(title,x,y,fmt)=>{const m=Math.max(x,y,1);return `<div><h2>${title}</h2><div class="pair"><span>Planner</span><div class="bar us-bar" style="width:${x/m*100}%"></div><b class="us">${fmt(x)}</b><span class="soft">Arrival</span><div class="bar" style="width:${y/m*100}%"></div><b>${fmt(y)}</b></div></div>`};
+  $('score').innerHTML=score('Missed appointments',a.missed,b.missed,String)+score('Wait, urgent and high',a.firstWait,b.firstWait,v=>Math.round(v)+' min')+score('Wait, everyone',a.wait,b.wait,v=>Math.round(v)+' min')+score('Moved after cancellations',state.moves.plan,state.moves.fcfs,String);
+
+  for(const key of ['mode','by'])for(const btn of $(key).children)btn.setAttribute('aria-pressed',btn.dataset.v===view[key]);
+
+  const sel=state.live.find(r=>r.id===view.sel);
+  const lanes=view.by==='doc'?Object.keys(DOCS):ROOMS;
+  $('gantt').innerHTML=`<div class="axis"><span style="position:static"></span><div class="track">${[0,60,120,180,240,300].map(m=>`<span style="left:${pct(m)}">${clock(m)}</span>`).join('')}</div></div>`+lanes.map(l=>{
+    const d=DOCS[l];let h='';
+    if(d){
+      if(d.open[0])h+=`<div class="closed" style="left:0;width:${pct(d.open[0])}">Not in</div>`;
+      if(d.open[1]<DAY)h+=`<div class="closed" style="left:${pct(d.open[1])};right:0">Not in</div>`;
+    }
+    if(sel&&(!d||sel.docs.includes(l)))h+=`<div class="win" style="left:${pct(sel.from)};width:${pct(sel.to-sel.from)}"></div>`;
+    for(const p of plan.filter(p=>p[view.by]===l).sort((x,y)=>x.start-y.start)){
+      const r=REQUESTS[p.id];
+      h+=`<button class="appt p${r.pri} ${p.start<NOW?'done':''}" data-id="${r.id}" aria-pressed="${view.sel===r.id}" aria-label="${r.name}, ${PRIORITY[r.pri]}, ${clock(p.start)} to ${clock(p.end)}, Dr. ${p.doc}, ${p.room}" title="${r.name}" style="left:${pct(p.start)};width:calc(${pct(r.dur)} - 2px)"><strong>${r.name.replace(/^(.)\S+/,'$1.')}</strong>${clock(p.start)}<br>${d?p.room:'Dr. '+p.doc}</button>`;
+    }
+    return `<div class="lane"><p>${d?'Dr. '+l:l}${d?`<small>${d.note}</small>`:''}</p><div class="track">${h}<div class="now" style="left:${pct(NOW)}"></div></div></div>`;
+  }).join('');
+
+  if(sel){
+    const p=at(plan,sel.id),started=p&&p.start<NOW;
+    $('detail').innerHTML=`<h2>${sel.name}</h2><p style="margin:6px 0 14px"><span class="tag p${sel.pri}">${PRIORITY[sel.pri]}</span></p><dl>
+      <dt>Time</dt><dd>${p?clock(p.start)+' to '+clock(p.end):'<span class="bad">Missed</span>'}</dd>
+      <dt>Can start</dt><dd>${clock(sel.from)} to ${clock(sel.to)}</dd>
+      <dt>Wait</dt><dd>${p?p.start-sel.from+' min':'None'}</dd>
+      <dt>Seen by</dt><dd>${p?'Dr. '+p.doc:'Nobody'}</dd>
+      <dt>Could see</dt><dd>${sel.docs.join(', ')}</dd>
+      <dt>Room</dt><dd>${p?p.room:'None'}</dd></dl>
+      <p style="margin-top:16px">${started?'<span class="soft">Already started, so it can no longer be cancelled.</span>':`<button class="btn danger" data-cancel="${sel.id}">Cancel and replan</button>`}</p>`;
+  }else $('detail').innerHTML='<h2>No appointment selected</h2><p class="soft" style="margin-top:6px">Select one in the schedule to see its allowed start times or cancel it.</p>';
+
+  if(state.cancelled){
+    const rows=state.live.filter(r=>isMoved(at(plan,r.id),at(prev,r.id))||(at(plan,r.id)&&!at(prev,r.id)));
+    const label=p=>p?clock(p.start):'missed';
+    $('log').innerHTML=`<h2>${state.cancelled.name} cancelled</h2>`+(rows.length?`<ul>${rows.map(r=>{const o=at(prev,r.id),n=at(plan,r.id);return `<li><span>${r.name}</span><span class="soft">${o&&n&&o.start===n.start?'new clinician or room':label(o)+' → '+label(n)}</span></li>`}).join('')}</ul>`:'<p class="soft" style="margin-top:6px">Nobody else had to move.</p>');
+  }else $('log').innerHTML='<h2>Changes</h2><p class="soft" style="margin-top:6px">Cancel an appointment to see who moves.</p>';
+
+  $('table').innerHTML='<thead><tr><th>Patient</th><th>Priority</th><th>Can start</th><th class="num">Length</th><th>Starts</th><th class="num">Wait</th><th>Clinician</th><th>Room</th></tr></thead><tbody>'+state.live.map(r=>{
+    const p=at(plan,r.id),m=prev&&isMoved(p,at(prev,r.id));
+    return `<tr><td><button data-id="${r.id}">${r.name}</button></td><td><span class="tag p${r.pri}">${PRIORITY[r.pri]}</span></td><td>${clock(r.from)} to ${clock(r.to)}</td><td class="num">${r.dur} min</td><td>${p?clock(p.start)+(m?' <span class="moved">moved</span>':''):'<span class="bad">Missed</span>'}</td><td class="num">${p?p.start-r.from+' min':''}</td><td>${p?'Dr. '+p.doc:''}</td><td>${p?p.room:''}</td></tr>`}).join('')+'</tbody>';
+}
+function exportCalendar(){
+  const t=m=>'20261223T'+clock(m).replace(':','').padStart(4,'0')+'00';
+  const events=state.plan.flatMap(p=>['BEGIN:VEVENT',`UID:${p.id}@smart-queue.example`,'DTSTAMP:20261223T090000Z',`DTSTART:${t(p.start)}`,`DTEND:${t(p.end)}`,`SUMMARY:${REQUESTS[p.id].name} with Dr. ${p.doc}`,`LOCATION:${p.room}`,'END:VEVENT']);
+  const url=URL.createObjectURL(new Blob([['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Smart Queue//Mockup//EN',...events,'END:VCALENDAR',''].join('\r\n')],{type:'text/calendar'}));
+  Object.assign(document.createElement('a'),{href:url,download:'smart-queue.ics'}).click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.id==='export')return exportCalendar();
+  if(b.id==='reset'){reset();view.sel=7}
+  else if(b.dataset.cancel)cancel(+b.dataset.cancel);
+  else if(b.dataset.id)view.sel=+b.dataset.id;
+  else if(b.dataset.v)view[b.parentElement.id]=b.dataset.v;
+  const inGantt=!!b.closest('#gantt'),id=b.dataset.id;
+  render();
+  if(id)document.querySelector(`${inGantt?'#gantt':'#table'} [data-id="${id}"]`)?.focus();
+});
+reset();render();
+</script>
+</body>
+</html>
