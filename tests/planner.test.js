@@ -117,3 +117,10 @@ test("calendar file has the right times and escapes commas", () => {
   assert.ok(ics.includes("DTEND:20270105T101500\r\n"));
   assert.ok(ics.includes("SUMMARY:Dental\\, Ali"));
 });
+
+test("sample patients always have at least one possible slot", () => {
+  for (let seed = 1; seed <= 50; seed++) {
+    const p = app.sampleProblem(28, seed);
+    assert.ok(p.requests.every(r => app.getDomain(r, p).length > 0));
+  }
+});

@@ -44,7 +44,8 @@ function pick(list, random) {
 function sampleRequests(count, seed) {
   const random = makeRandom(seed);
   const requests = [];
-  for (let i = 0; i < count; i++) {
+  while (requests.length < count) {
+    const i = requests.length;
     const service = pick([SERVICES[0], SERVICES[0], SERVICES[1], SERVICES[2], SERVICES[3]], random);
     const priority = pick([1, 1, 2, 2, 2, 3, 3, 3, 3, 3], random);
     // Urgent patients have short windows, routine patients are flexible.
@@ -52,7 +53,7 @@ function sampleRequests(count, seed) {
     const starts = (DAY_END - DAY_START - length) / 30 + 1;
     const from = DAY_START + Math.floor(random() * starts) * 30;
     const able = DOCTORS.filter(d => d.services.includes(service.id));
-    requests.push({
+    const request = {
       id: i + 1,
       name: SAMPLE_NAMES[i % SAMPLE_NAMES.length],
       serviceId: service.id,
@@ -62,7 +63,9 @@ function sampleRequests(count, seed) {
       to: from + length,
       doctorId: random() < 0.2 ? pick(able, random).id : null,
       arrival: i + 1
-    });
+    };
+    // Skip requests nobody could ever meet, for example only during lunch.
+    if (getDomain(request, { doctors: DOCTORS }).length > 0) requests.push(request);
   }
   return requests;
 }

@@ -7,12 +7,12 @@ Lower is better everywhere. FCFS means first come, first served.
 
 | Patients | Method | Missed | Urgent missed | Average wait (min) | Appointments changed | Cost |
 |---|---|---|---|---|---|---|
-| 12 | FCFS | 0.4 | 0.2 | 14.7 | 0.0 | 1638 |
-| 12 | Our agent | 0.2 | 0.1 | 15.0 | 0.0 | 965 |
-| 20 | FCFS | 1.9 | 0.9 | 27.8 | 0.0 | 6695 |
-| 20 | Our agent | 0.5 | 0.2 | 37.4 | 0.0 | 2408 |
-| 28 | FCFS | 5.0 | 1.8 | 42.6 | 0.0 | 14746 |
-| 28 | Our agent | 2.4 | 0.4 | 63.3 | 0.0 | 5797 |
+| 12 | FCFS | 0.2 | 0.1 | 14.5 | 0.0 | 1038 |
+| 12 | Our agent | 0.0 | 0.0 | 14.8 | 0.0 | 239 |
+| 20 | FCFS | 1.7 | 0.8 | 28.2 | 0.0 | 5884 |
+| 20 | Our agent | 0.1 | 0.0 | 38.4 | 0.0 | 1123 |
+| 28 | FCFS | 4.8 | 1.4 | 43.3 | 0.0 | 13089 |
+| 28 | Our agent | 2.3 | 0.0 | 63.2 | 0.0 | 4052 |
 
 ## 2. Changing a planned day (20 patients)
 
@@ -20,10 +20,10 @@ Both methods start from the same plan.
 
 | Event | Method | Missed | Urgent missed | Average wait (min) | Appointments changed | Cost |
 |---|---|---|---|---|---|---|
-| 3 cancellations | FCFS | 0.4 | 0.2 | 36.9 | 0.0 | 2218 |
-| 3 cancellations | Our agent | 0.4 | 0.2 | 31.0 | 1.7 | 2155 |
-| Doctor absent 9:00 to 13:00 | FCFS | 2.5 | 0.7 | 58.3 | 4.3 | 7683 |
-| Doctor absent 9:00 to 13:00 | Our agent | 1.2 | 0.5 | 64.3 | 9.8 | 5291 |
+| 3 cancellations | FCFS | 0.1 | 0.0 | 38.0 | 0.0 | 932 |
+| 3 cancellations | Our agent | 0.1 | 0.0 | 32.0 | 1.6 | 866 |
+| Doctor absent 9:00 to 13:00 | FCFS | 2.2 | 0.5 | 61.0 | 4.4 | 6744 |
+| Doctor absent 9:00 to 13:00 | Our agent | 0.9 | 0.3 | 65.8 | 9.8 | 4182 |
 
 ## 3. Search effort
 
@@ -31,8 +31,8 @@ Backtracking rows: find slots for about 20 patients, limit 5000. Last two rows: 
 
 | Search | Average nodes | Finished within limit |
 |---|---|---|
-| Plain backtracking | 3303.9 | 15 of 40 |
-| Backtracking + MRV | 495.8 | 37 of 40 |
-| Backtracking + MRV + forward checking | 158.7 | 39 of 40 |
-| Uniform-cost search | 8.1 | 40 of 40 |
+| Plain backtracking | 3304.4 | 15 of 40 |
+| Backtracking + MRV | 501.1 | 37 of 40 |
+| Backtracking + MRV + forward checking | 159.0 | 39 of 40 |
+| Uniform-cost search | 7.9 | 40 of 40 |
 | A* | 3.1 | 40 of 40 |

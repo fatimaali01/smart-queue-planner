@@ -39,7 +39,7 @@ function explain(chosen, other) {
   if (a.changed < b.changed) reasons.push("fewer confirmed appointments change");
   if (Math.round(a.wait) < Math.round(b.wait)) reasons.push("the average wait is shorter");
   if (reasons.length === 0) reasons.push("it balances waiting and changes better");
-  return `${chosen.name} was chosen: ${reasons.join(" and ")} (cost ${a.cost} against ${b.cost}).`;
+  return `${chosen.name} was chosen: ${reasons.join(", ")} (cost ${a.cost} against ${b.cost}).`;
 }
 
 function clock(minutes) {
