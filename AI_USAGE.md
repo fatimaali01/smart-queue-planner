@@ -14,6 +14,7 @@ AI wrote most of the first version of the code, tests and documents from our ins
 | "Patients would already have confirmation, so we have to update them as well." | Notice for the patient and a list of patients to inform |
 | "Waiting list is not cleared instantly. Make sure data reflects instantly." | Offer of another free doctor, waiting list moved to the top, and live updates between tabs |
 | "Remove re-plan day and compare, they are making things complicated." | Both removed from the app, together with the sample day |
+| "So 2 rooms are hardcoded? Should be a section in doctors tab." | Hours and rooms section in the Doctors screen |
 
 ## Problems found and corrected
 
@@ -24,11 +25,12 @@ AI wrote most of the first version of the code, tests and documents from our ins
 | One urgent booking could move many confirmed patients | Fatima, while testing the app | `makeRoom` with a fixed limit, and two new tests |
 | The app crashed when a new patient went to the waiting list | Testing from an empty day | `listChanges` skips patients who had no slot before and after, plus a new test |
 | The results only showed planning a whole day at once, but the app books one by one | Checking the results after removing re-planning | New experiment for one by one booking |
+| With fewer rooms, two old appointments could both be kept although only one fits | Adding the rooms setting | `keepValidSlots` now also checks rooms, urgent patients first, plus a new test |
 | The waiting list did not say why someone was waiting | Testing a doctor absence | Each patient now shows a reason |
 
 ## How the code was checked
 
-- 18 automatic tests, including one that compares A* with trying every combination
+- 19 automatic tests, including one that compares A* with trying every combination
 - `findViolations` checks finished plans separately from the planners
 - Login, booking, undo, absence and export tried in the browser at phone, tablet and desktop sizes
 

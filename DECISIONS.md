@@ -48,5 +48,9 @@ A moved patient sees the old and new time in their account, and staff get a list
 **Why:** we removed the Re-plan day button, the Compare screen and the sample day because they made the app harder to follow. The baseline comparison is now only in `tests/`.
 **Trade-off:** without re-planning, booking one by one misses more patients than planning the whole day at once (sections 1 and 2 of `docs/RESULTS.md`).
 
-### 13. The baseline keeps existing slots
+### 13. Rooms and hours are settings
+**Why:** the number of rooms was fixed in the code. The planner already takes it as an input, so staff can now change it in the Doctors screen.
+**Trade-off:** the settings count for every day. For a single day staff use an absence. With fewer rooms or shorter hours some patients can lose their slot, so staff see who and can undo.
+
+### 14. The baseline keeps existing slots
 First come, first served could restart from zero after each change, but that would make it look worse than it is. Ours only places people who lost their slot.

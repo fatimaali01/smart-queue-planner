@@ -10,6 +10,7 @@ function emptyDb() {
     requests: [],   // { id, userId, date, name, serviceId, minutes, priority, reason, from, to, doctorId, arrival }
     plans: {},      // date -> { requestId: { doctorId, start } }
     absences: [],   // { id, date, doctorId, from, to }
+    settings: null, // { rooms, hours: { doctorId: { start, end } } }, null = as in data.js
     log: [],        // { date, time, title, reason, changes }
     nextId: 1
   };

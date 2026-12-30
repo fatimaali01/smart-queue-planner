@@ -73,7 +73,7 @@ function changeDay(step) {
 function othersChanged(decision, ownId) {
   const changes = decision.changes.filter(c => c.id !== ownId);
   if (!changes.length) return { text: "No other appointment changed.", changes };
-  return { text: `${changes.length} other patient${changes.length > 1 ? "s" : ""} changed. They are now under "Patients to inform" on the schedule.`, changes };
+  return { text: `${changes.length} ${ownId ? "other " : ""}patient${changes.length > 1 ? "s" : ""} changed. They are now under "Patients to inform" on the schedule.`, changes };
 }
 
 function markInformed(id) {
@@ -196,6 +196,25 @@ function askClearDay() {
   rememberForUndo();
   clearDay(day);
   showCard({ title: "Day cleared", canUndo: true });
+}
+
+// ---------- HOURS AND ROOMS ----------
+function submitSettings(event) {
+  event.preventDefault();
+  const form = event.target;
+  const hours = {};
+  for (const d of DOCTORS) {
+    const start = Number(form.elements["start" + d.id].value);
+    const end = Number(form.elements["end" + d.id].value);
+    if (end - start < 60) {
+      form.querySelector(".error").textContent = `${d.name} must finish at least one hour after starting.`;
+      return;
+    }
+    hours[d.id] = { start, end };
+  }
+  rememberForUndo();
+  const changes = saveSettings({ rooms: Number(form.rooms.value), hours });
+  showCard({ title: "Hours and rooms saved", ...othersChanged({ changes }, null), canUndo: true });
 }
 
 // ---------- DOCTOR ABSENCE ----------

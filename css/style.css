@@ -171,3 +171,7 @@ form + .hint { margin-top: 12px; }
 .options button { margin-top: 12px; }
 .options details { margin-top: 10px; }
 .people button { margin-top: 6px; }
+form.settings { grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); align-items: end; }
+fieldset { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; padding: 0; border: 0; min-width: 0; }
+legend { padding: 0 0 4px; font-weight: 600; color: var(--main); }
+form.settings > label { grid-column: 1 / -1; max-width: 210px; }

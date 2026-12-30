@@ -8,6 +8,10 @@ function niceDate(date) {
   return new Date(date + "T12:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
 }
 
+function shortDate(date) {
+  return new Date(date + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+}
+
 function pill(priority) {
   const name = PRIORITY_NAMES[priority];
   return `<span class="pill ${name.toLowerCase()}">${name}</span>`;
@@ -55,7 +59,7 @@ function scheduleScreen(date) {
       <div><b>${n.booked}</b> booked</div>
       <div class="${n.missed ? "warn" : ""}"><b>${n.missed}</b> on waiting list</div>
       <div><b>${Math.round(n.wait)}<small> min</small></b> average wait</div>
-      <div><b>${ROOMS}</b> rooms for ${DOCTORS.length} doctors</div>
+      <div><b>${roomCount()}</b> room${roomCount() > 1 ? "s" : ""} for ${DOCTORS.length} doctors</div>
     </div>
     ${waiting.length || noticesOn(date).length ? `<div class="halves">${waitingList(waiting, plan, problem)}${informList(date)}</div>` : ""}
     <div class="columns">
@@ -72,15 +76,19 @@ function waitingList(waiting, plan, problem) {
   return `<section><h2>Waiting list (${waiting.length})</h2><ul class="people">${waiting.map(r => {
     const other = otherDoctorSlot(r, plan, problem);
     return `<li><span><b>${safe(r.name)}</b><small>${serviceName(r.serviceId)}, ${clock(r.from)} to ${clock(r.to)}</small>
-      <small>${waitingReason(r, problem)}</small>
+      <small>${waitingReason(r, plan, problem)}</small>
       ${other ? `<button onclick="takeOtherDoctor(${r.id})">Book ${slotText(other)}</button>` : ""}</span>${pill(r.priority)}</li>`;
   }).join("")}</ul><p class="hint">The agent tries these patients again after every change. Ask the patient before booking another doctor.</p></section>`;
 }
 
-function waitingReason(request, problem) {
+function waitingReason(request, plan, problem) {
   const wanted = DOCTORS.find(d => d.id === request.doctorId);
-  if (getDomain(request, problem).length === 0) return `${wanted ? wanted.name + " is" : "Doctors are"} away at this time`;
-  return wanted ? `Asked for ${wanted.name}, who is full` : "All suitable slots are taken";
+  const slots = getDomain(request, problem);
+  if (slots.length === 0) return `${wanted ? wanted.name + " is" : "Doctors are"} not working at this time`;
+  // Would there be a slot if rooms did not matter?
+  const doctorIsFree = slots.some(s => fits(request, s, plan, { ...problem, rooms: Infinity }));
+  if (doctorIsFree) return "A doctor is free, but all rooms are full";
+  return wanted ? `Asked for ${wanted.name}, who is full` : "All suitable doctors are full";
 }
 
 function logItem(item) {
@@ -104,9 +112,9 @@ function dayGrid(problem, plan) {
   for (let t = DAY_START; t < DAY_END; t += 60) hours += `<span style="top:${top(t)}px">${clock(t)}</span>`;
 
   const columns = problem.doctors.map(d => {
-    const closed = [{ from: DAY_START, to: d.start }, { from: d.end, to: DAY_END }, ...d.blocked];
+    const closed = [{ from: DAY_START, to: d.start, off: true }, { from: d.end, to: DAY_END, off: true }, ...d.blocked];
     let html = closed.filter(b => b.to > b.from).map(b =>
-      `<div class="closed" style="top:${top(b.from)}px;height:${top(b.to) - top(b.from)}px">${b.doctorId ? "Away" : b.from === 780 ? "Lunch" : ""}</div>`).join("");
+      `<div class="closed" style="top:${top(b.from)}px;height:${top(b.to) - top(b.from)}px">${b.off ? "" : b.doctorId ? "Away" : "Lunch"}</div>`).join("");
     for (const r of problem.requests) {
       const slot = plan[r.id];
       if (!slot || slot.doctorId !== d.id) continue;
@@ -164,12 +172,15 @@ function doctorsScreen(date) {
   const plan = planOn(date);
   const away = db.absences.filter(a => a.date === date);
   return `<div class="head"><div><h1>Doctors</h1><p>${niceDate(date)}</p></div>${dayBar(date)}</div>
-    <div class="cards3">${DOCTORS.map(d => `<section><h2>${d.name}</h2>
+    <div class="cards3">${clinicDoctors().map(d => `<section><h2>${d.name}</h2>
       <p>${clock(d.start)} to ${clock(d.end)}, lunch 13:00 to 14:00</p>
       <p class="hint">${d.services.map(serviceName).join(", ")}</p>
       <p><b>${Object.values(plan).filter(s => s.doctorId === d.id).length}</b> appointments</p>
       ${away.filter(a => a.doctorId === d.id).map(a => `<p class="away">Away ${clock(a.from)} to ${clock(a.to)}
         <button onclick="bringBack(${a.id})">Remove</button></p>`).join("")}</section>`).join("")}</div>
+    <section><h2>Hours and rooms</h2>
+      <p class="hint">Used for every day. If you change them, the agent repairs the days that are already booked.</p>
+      ${settingsForm()}</section>
     <section><h2>Record an absence</h2>
       <p class="hint">The agent shows its new plan first. Nothing changes until you approve it.</p>
       <form id="absenceForm" class="inline" onsubmit="previewAbsence(event)">
@@ -178,6 +189,16 @@ function doctorsScreen(date) {
         <label>Until<select name="to">${timeOptions(DAY_START + 30, DAY_END, 30, 780)}</select></label>
         <button class="main">Preview new plan</button><p class="error" role="alert"></p></form>
       <div id="preview"></div></section>`;
+}
+
+function settingsForm() {
+  const roomOptions = DOCTORS.map((d, i) => `<option value="${i + 1}" ${i + 1 === roomCount() ? "selected" : ""}>${i + 1}</option>`).join("");
+  return `<form id="settingsForm" class="settings" onsubmit="submitSettings(event)">
+    <label>Number of rooms<select name="rooms">${roomOptions}</select></label>
+    ${clinicDoctors().map(d => `<fieldset><legend>${d.name}</legend>
+      <label>Starts<select name="start${d.id}">${timeOptions(DAY_START, DAY_END - 60, 30, d.start)}</select></label>
+      <label>Finishes<select name="end${d.id}">${timeOptions(DAY_START + 60, DAY_END, 30, d.end)}</select></label></fieldset>`).join("")}
+    <p class="error" role="alert"></p><button class="main">Save hours and rooms</button></form>`;
 }
 
 function previewHtml(decision) {
@@ -232,7 +253,7 @@ function aboutScreen() {
     ${table("The day as a CSP, csp.js", [
       ["Variables", "The patients"],
       ["Domains", "Every doctor and time each patient could take"],
-      ["Constraints", "One patient per doctor at a time, and only 2 rooms"],
+      ["Constraints", "One patient per doctor at a time, and a limited number of rooms"],
       ["Search", "Backtracking with MRV and forward checking"]])}
     ${table("Repair with A*, astar.js", [
       ["State", "Choices made for the first few patients"],

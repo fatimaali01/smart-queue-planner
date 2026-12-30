@@ -12,7 +12,7 @@ Fill this in with what each person really did. It should match the commit histor
 
 Each one is a separate piece of work for its own branch and pull request.
 
-- [ ] Clinic settings screen: change the number of rooms and doctor hours
+- [ ] Let staff change the lunch time of each doctor in Hours and rooms
 - [ ] Search and priority filter on the Patients screen
 - [ ] Let staff edit a request instead of cancelling and adding it again
 - [ ] No-show button, with a no-show count in the numbers

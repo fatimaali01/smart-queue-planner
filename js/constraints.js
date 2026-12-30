@@ -68,12 +68,16 @@ function findViolations(plan, problem) {
   return errors;
 }
 
-// Appointments from the old plan that are still possible.
+// Appointments from the old plan that are still possible. Urgent patients are
+// checked first, so if there are fewer rooms now, they keep their slot.
 function keepValidSlots(problem) {
   const plan = {};
-  for (const request of problem.requests) {
+  const order = [...problem.requests].sort((a, b) => a.priority - b.priority || a.arrival - b.arrival);
+  for (const request of order) {
     const old = problem.current[request.id];
-    if (old && getDomain(request, problem).some(s => sameSlot(s, old))) plan[request.id] = old;
+    if (!old) continue;
+    const allowed = getDomain(request, problem).some(s => sameSlot(s, old));
+    if (allowed && fits(request, old, plan, problem)) plan[request.id] = old;
   }
   return plan;
 }

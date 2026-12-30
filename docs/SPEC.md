@@ -12,7 +12,7 @@
 2. The appointment is inside the doctor's hours, not in lunch or an absence.
 3. The appointment is inside the patient's time window.
 4. A doctor sees one patient at a time.
-5. At most 2 rooms are in use at once.
+5. No more rooms are in use at once than the clinic has. The start value is 2 and staff can change it.
 
 ## Fairness rules for bookings and cancellations
 

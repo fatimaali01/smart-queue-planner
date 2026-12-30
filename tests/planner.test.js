@@ -171,3 +171,12 @@ test("a waiting patient is offered a free slot with another doctor", () => {
   assert.deepStrictEqual(app.otherDoctorSlot(p.requests[1], plan, p), { doctorId: 2, start: 540 });
   assert.strictEqual(app.otherDoctorSlot(p.requests[0], plan, p), null);
 });
+
+test("with fewer rooms the urgent patient keeps the slot and the rules still hold", () => {
+  const requests = [patient(1, { from: 600, to: 630, doctorId: 1 }), patient(2, { from: 600, to: 630, doctorId: 2, priority: 1 })];
+  const current = { 1: { doctorId: 1, start: 600 }, 2: { doctorId: 2, start: 600 } };
+  const p = problem(requests, { rooms: 1, current });
+  const { plan } = app.decide(p, false);
+  assert.deepStrictEqual(plan, { 2: { doctorId: 2, start: 600 } });
+  assert.deepStrictEqual(app.findViolations(plan, p), []);
+});

@@ -9,15 +9,36 @@ function planOn(date) {
   return db.plans[date] || {};
 }
 
+// ---------- HOURS AND ROOMS ----------
+function roomCount() {
+  return db.settings ? db.settings.rooms : ROOMS;
+}
+
+// The doctors with the working hours that staff have set
+function clinicDoctors() {
+  return DOCTORS.map(d => db.settings ? { ...d, ...db.settings.hours[d.id] } : d);
+}
+
+// Saves the settings and repairs every future day. Returns all changes.
+function saveSettings(settings) {
+  db.settings = settings;
+  const dates = [...new Set(db.requests.map(r => r.date))].filter(date => date > dayText(0)).sort();
+  // Several days can change, so the date is added to the name.
+  const changes = dates.flatMap(date => replan(date, "Hours or rooms changed").changes
+    .map(c => ({ ...c, name: `${c.name}, ${shortDate(date)}` })));
+  saveDb();
+  return changes;
+}
+
 // What the agent can "see" for one day
 function buildProblem(date, extraAbsence) {
   const absences = db.absences.filter(a => a.date === date);
   if (extraAbsence) absences.push(extraAbsence);
-  const doctors = DOCTORS.map(d => ({
+  const doctors = clinicDoctors().map(d => ({
     ...d,
     blocked: [...d.blocked, ...absences.filter(a => a.doctorId === d.id)]
   }));
-  return { doctors, requests: requestsOn(date), rooms: ROOMS, current: planOn(date) };
+  return { doctors, requests: requestsOn(date), rooms: roomCount(), current: planOn(date) };
 }
 
 // Used for bookings, cancellations and returning doctors: the careful repair.
@@ -82,7 +103,7 @@ function checkRequest(request) {
     const doctor = DOCTORS.find(d => d.id === request.doctorId);
     if (!doctor.services.includes(service.id)) return `${doctor.name} does not offer ${service.name.toLowerCase()}.`;
   }
-  const possible = getDomain({ ...request, minutes: service.minutes }, { doctors: DOCTORS });
+  const possible = getDomain({ ...request, minutes: service.minutes }, { doctors: clinicDoctors() });
   if (possible.length === 0) return "No doctor works at that time for this service. Choose a longer time range.";
   return "";
 }

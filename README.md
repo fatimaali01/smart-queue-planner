@@ -16,6 +16,7 @@ This web app plans a clinic day with time windows, priorities, doctor hours and 
 - Fair changes: one booking can move at most 2 less urgent patients, and nobody loses their slot
 - A before and after table for every change
 - Patients see when their time changed, and staff get a list of patients to inform
+- Staff can change the number of rooms and each doctor's working hours
 - Doctor absences: see two possible plans and choose one
 - Undo for the last staff change
 - Waiting patients are offered a free slot with another doctor
