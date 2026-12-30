@@ -174,15 +174,16 @@ function doctorsScreen(date) {
   const plan = planOn(date);
   const away = db.absences.filter(a => a.date === date);
   return `<div class="head"><div><h1>Doctors</h1><p>${niceDate(date)}</p></div>${dayBar(date)}</div>
-    <div class="cards3">${clinicDoctors().map(d => `<section><h2>${d.name}</h2>
-      <p>${clock(d.start)} to ${clock(d.end)}, lunch 13:00 to 14:00</p>
+    <div class="cards3">${clinicDoctors().map(d => {
+      const booked = Object.values(plan).filter(s => s.doctorId === d.id).length;
+      return `<section><h2>${d.name}</h2>
+      <p>${clock(d.start)} to ${clock(d.end)}</p>
+      <p>Lunch 13:00 to 14:00</p>
       <p class="hint">${d.services.map(serviceName).join(", ")}</p>
-      <p><b>${Object.values(plan).filter(s => s.doctorId === d.id).length}</b> appointments</p>
+      <p><b>${booked}</b> appointment${booked === 1 ? "" : "s"}</p>
       ${away.filter(a => a.doctorId === d.id).map(a => `<p class="away">Away ${clock(a.from)} to ${clock(a.to)}
-        <button onclick="bringBack(${a.id})">Remove</button></p>`).join("")}</section>`).join("")}</div>
-    <section><h2>Hours and rooms</h2>
-      <p class="hint">Used for every day. If you change them, the agent repairs the days that are already booked.</p>
-      ${settingsForm()}</section>
+        <button onclick="bringBack(${a.id})">Remove</button></p>`).join("")}</section>`;
+    }).join("")}</div>
     <section><h2>Record an absence</h2>
       <p class="hint">The agent shows its new plan first. Nothing changes until you approve it.</p>
       <form id="absenceForm" class="inline" onsubmit="previewAbsence(event)">
@@ -190,7 +191,10 @@ function doctorsScreen(date) {
         <label>Away from<select name="from">${timeOptions(DAY_START, DAY_END - 30, 30, DAY_START)}</select></label>
         <label>Until<select name="to">${timeOptions(DAY_START + 30, DAY_END, 30, 780)}</select></label>
         <button class="main">Preview new plan</button><p class="error" role="alert"></p></form>
-      <div id="preview"></div></section>`;
+      <div id="preview"></div></section>
+    <section><h2>Hours and rooms</h2>
+      <p class="hint">Used for every day. If you change them, the agent repairs the days that are already booked.</p>
+      ${settingsForm()}</section>`;
 }
 
 function settingsForm() {
