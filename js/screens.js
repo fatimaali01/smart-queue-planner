@@ -51,7 +51,8 @@ function scheduleScreen(date) {
   }
 
   return `<div class="head"><div><h1>Schedule</h1><p>${niceDate(date)}</p></div>
-      ${dayBar(date, `<button onclick="exportDay()">Export calendar</button>`)}</div>
+      ${dayBar(date, `<button onclick="previewReplan()">Re-plan day</button><button onclick="exportDay()">Export calendar</button>`)}</div>
+    <div id="preview"></div>
     <div class="numbers">
       <div><b>${n.booked}</b> booked</div>
       <div class="${n.missed ? "warn" : ""}"><b>${n.missed}</b> on waiting list</div>
@@ -68,6 +69,7 @@ function scheduleScreen(date) {
           ? `<ul class="people">${waiting.map(r => `<li><span><b>${safe(r.name)}</b><small>${serviceName(r.serviceId)}, ${clock(r.from)} to ${clock(r.to)}</small><small>${waitingReason(r, problem)}</small></span>${pill(r.priority)}</li>`).join("")}</ul>
              <p class="hint">The agent tries these patients again after every change.</p>`
           : `<p class="hint">Everyone has a slot.</p>`}</section>
+        ${informList(date)}
         <section><h2>Agent decisions</h2><ol class="log">${log.slice(0, 5).map(logItem).join("")}</ol></section>
       </div>
     </div>`;
@@ -102,7 +104,7 @@ function dayGrid(problem, plan) {
       if (!slot || slot.doctorId !== d.id) continue;
       html += `<div class="visit ${PRIORITY_NAMES[r.priority].toLowerCase()}" style="top:${top(slot.start) + 1}px;height:${r.minutes / STEP * ROW - 2}px"
         title="${safe(r.name)}, ${serviceName(r.serviceId)}, ${clock(slot.start)} to ${clock(slot.start + r.minutes)}">
-        <b>${safe(r.name)}</b> <span>${clock(slot.start)}${r.minutes > 15 ? ", " + serviceName(r.serviceId) : ""}</span></div>`;
+        <b>${safe(r.name)}</b>${r.notice ? " <i>Moved</i>" : ""} <span>${clock(slot.start)}${r.minutes > 15 ? ", " + serviceName(r.serviceId) : ""}</span></div>`;
     }
     return `<div class="doctor"><h3>${d.name}</h3><div class="lane" style="height:${height}px">${html}</div></div>`;
   }).join("");
@@ -113,7 +115,7 @@ function dayGrid(problem, plan) {
 function dayList(problem, plan) {
   const booked = problem.requests.filter(r => plan[r.id]).sort((a, b) => plan[a.id].start - plan[b.id].start);
   return `<ul class="people daylist">${booked.map(r => `<li><time>${clock(plan[r.id].start)}</time><span><b>${safe(r.name)}</b>
-    <small>${serviceName(r.serviceId)}, ${DOCTORS.find(d => d.id === plan[r.id].doctorId).name}</small></span>${pill(r.priority)}</li>`).join("")}</ul>`;
+    <small>${serviceName(r.serviceId)}, ${DOCTORS.find(d => d.id === plan[r.id].doctorId).name}</small>${r.notice ? "<i>Moved</i>" : ""}</span>${pill(r.priority)}</li>`).join("")}</ul>`;
 }
 
 // ---------- STAFF: PATIENTS ----------
@@ -171,14 +173,42 @@ function doctorsScreen(date) {
 }
 
 function previewHtml(decision) {
-  return `<h3>Two possible plans</h3><div class="options">${decision.options.map(o => `
-    <div class="${o.name === decision.chosen ? "chosen" : ""}"><b>${o.name}</b>${o.name === decision.chosen ? " <span class='tag'>Chosen</span>" : ""}
+  return `<h3>Choose a plan</h3><div class="options">${decision.options.map((o, i) => `
+    <div class="${o.name === decision.chosen ? "chosen" : ""}"><b>${o.name}</b>${o.name === decision.chosen ? " <span class='tag'>Recommended</span>" : ""}
       <dl><dt>Missed</dt><dd>${o.numbers.missed}</dd><dt>Average wait</dt><dd>${Math.round(o.numbers.wait)} min</dd>
-      <dt>Appointments changed</dt><dd>${o.numbers.changed}</dd><dt>Cost</dt><dd>${o.numbers.cost}</dd></dl></div>`).join("")}</div>
-    <p>${safe(decision.reason)}</p>
-    <ul>${decision.changes.map(c => `<li>${safe(c)}</li>`).join("") || "<li>No appointments change.</li>"}</ul>
-    <button class="main" onclick="approveAbsence()">Approve this plan</button>
-    <button onclick="show('doctors')">Discard</button>`;
+      <dt>Confirmed appointments changed</dt><dd>${o.numbers.changed}</dd><dt>Cost</dt><dd>${o.numbers.cost}</dd></dl>
+      ${o.changes.length ? `<details><summary>See who changes</summary>${changeTable(o.changes)}</details>` : ""}
+      <button class="${o.name === decision.chosen ? "main" : ""}" onclick="usePlan(${i})">Use this plan</button></div>`).join("")}</div>
+    <p class="hint">${safe(decision.reason)}</p>
+    <button onclick="show(screen)">Keep things as they are</button>`;
+}
+
+// ---------- WHAT CHANGED ----------
+function changeTable(changes) {
+  const time = slot => slot ? `<b>${clock(slot.start)}</b><small>${DOCTORS.find(d => d.id === slot.doctorId).name}</small>` : `<span>Waiting list</span>`;
+  return `<table class="changes"><thead><tr><th>Patient</th><th>Before</th><th>Now</th></tr></thead><tbody>${changes.map(c =>
+    `<tr><td>${safe(c.name)}</td><td>${time(c.old)}</td><td class="${c.now ? "" : "missed"}">${time(c.now)}</td></tr>`).join("")}</tbody></table>`;
+}
+
+// Stays at the top of the screen until staff press Done.
+function changeCard(card) {
+  return `<section class="card-change ${card.warn ? "warn" : ""}" role="status"><div class="title"><h2>${safe(card.title)}</h2>
+      <span>${card.canUndo ? `<button onclick="undo()">Undo</button>` : ""} <button class="main" onclick="closeCard()">Done</button></span></div>
+    <p>${safe(card.text)}</p>${card.changes.length ? changeTable(card.changes) : ""}</section>`;
+}
+
+function informList(date) {
+  const list = noticesOn(date);
+  if (!list.length) return "";
+  return `<section class="inform"><h2>Patients to inform (${list.length})</h2>
+    <p class="hint">Call these patients about their new time, then mark them. Patients with an account can also confirm it themselves.</p>
+    <ul class="people">${list.map(r => `<li><span><b>${safe(r.name)}</b><small>${noticeText(r.notice)}</small></span>
+      <button onclick="markInformed(${r.id})" aria-label="${safe(r.name)} is informed">Informed</button></li>`).join("")}</ul></section>`;
+}
+
+function noticeText(notice) {
+  const time = slot => slot ? slotText(slot) : "waiting list";
+  return `${time(notice.old)} &rarr; <b>${time(notice.now)}</b>`;
 }
 
 // ---------- STAFF: COMPARE ----------
@@ -209,6 +239,7 @@ function aboutScreen() {
   return `<div class="head"><div><h1>How it works</h1><p>The AI ideas behind the planner and where to find them in the code.</p></div></div>
     <div class="halves">${table("The agent (PEAS), agent.js", [
       ["Performance", "Few missed patients, short waits, few changed appointments"],
+      ["Fairness", "One booking may move at most 2 patients, only less urgent ones, and nobody loses their slot"],
       ["Environment", "One clinic day with doctors, rooms and patients"],
       ["Actuators", "Book, move or drop an appointment"],
       ["Sensors", "New requests, cancellations and doctor absences"]])}
@@ -234,6 +265,7 @@ function myScreen() {
   const user = currentUser();
   const mine = db.requests.filter(r => r.userId === user.id && r.date >= dayText(0)).sort((a, b) => a.date.localeCompare(b.date));
   return `<div class="head"><div><h1>Hello, ${safe(user.name.split(" ")[0])}</h1><p>Tell us when you are free and we will find the best slot.</p></div></div>
+    ${mine.some(r => r.notice) ? `<p class="changed"><b>One of your appointments has changed.</b> See it under My appointments.</p>` : ""}
     <div class="columns form-first"><section><h2>Request an appointment</h2>${requestForm(false)}
       <p class="hint">In an emergency, call the clinic instead of booking here.</p></section>
     <section><h2>My appointments</h2>${mine.length ? mine.map(ticket).join("")
@@ -246,7 +278,9 @@ function ticket(r) {
   return `<article class="ticket ${slot ? "" : "waiting"}"><div class="when">${slot ? clock(slot.start) : "Waiting"}</div>
     <div><b>${serviceName(r.serviceId)}</b> for ${safe(r.name)}<br>${niceDate(r.date)}${slot ? ", " + DOCTORS.find(d => d.id === slot.doctorId).name : ""}
       <p class="hint">${slot ? "" : "No slot is free yet. We try again after every change. "}Priority: ${PRIORITY_NAMES[r.priority]} (${safe(r.reason)})</p>
-      ${r.changedFrom ? `<p class="changed">Your time changed. It was ${safe(r.changedFrom)}.</p>` : ""}
+      ${r.notice ? `<div class="changed"><b>${!r.notice.old ? "Good news, you have a slot" : r.notice.now ? "Your time has changed" : "Your slot is no longer available"}</b>
+        <p>${noticeText(r.notice)}</p><p>${r.notice.now ? "It is still inside the hours you gave us. If it does not suit you, cancel below." : "You are on the waiting list and we keep trying."}</p>
+        <button onclick="markInformed(${r.id})">OK, I have seen this</button></div>` : ""}
       ${slot ? `<button onclick="exportOne(${r.id})">Add to calendar</button>` : ""}
       ${canChange ? `<button onclick="cancelFromPatient(${r.id})">Cancel</button>` : ""}</div></article>`;
 }

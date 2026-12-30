@@ -20,21 +20,45 @@ function buildProblem(date, extraAbsence) {
   return { doctors, requests: requestsOn(date), rooms: ROOMS, current: planOn(date) };
 }
 
-function replan(date, title) {
-  const decision = decide(buildProblem(date));
-  const old = planOn(date);
-  for (const r of requestsOn(date)) {
-    // Remember the old time so the patient can see that it changed.
-    if (old[r.id] && !sameSlot(old[r.id], decision.plan[r.id])) r.changedFrom = slotText(old[r.id]);
-  }
-  db.plans[date] = decision.plan;
+// Bookings and cancellations use the careful repair. Only a new day may be
+// planned from the start without asking staff.
+function replan(date, title, canReplanDay = false) {
+  const decision = decide(buildProblem(date), canReplanDay);
+  savePlan(date, title, decision, decision.reason);
+  return decision;
+}
+
+// option has a plan and its list of changes
+function savePlan(date, title, option, reason) {
+  for (const r of requestsOn(date)) updateNotice(r, planOn(date)[r.id], option.plan[r.id]);
+  db.plans[date] = option.plan;
   db.log.unshift({
-    date, title, reason: decision.reason, changes: decision.changes,
+    date, title, reason, changes: option.changes.map(changeText),
     time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
   });
   db.log = db.log.slice(0, 100);
   saveDb();
-  return decision;
+}
+
+// A patient must be told when a confirmed time changes, or when they leave the
+// waiting list. The notice stays until the patient or staff confirm it.
+function updateNotice(request, old, now) {
+  const isNew = !old && !request.planned; // first answer, shown right after booking
+  request.planned = true;
+  if (isNew || sameSlot(old, now) || (!old && !now)) return;
+  // If they were not told about an earlier change, keep the time they know.
+  const known = request.notice ? request.notice.old : old || null;
+  if (sameSlot(known, now) || (!known && !now)) delete request.notice;
+  else request.notice = { old: known, now: now || null };
+}
+
+function noticesOn(date) {
+  return requestsOn(date).filter(r => r.notice);
+}
+
+function confirmNotice(id) {
+  delete db.requests.find(r => r.id === id).notice;
+  saveDb();
 }
 
 // Priority rules for patients who book online. Only staff can mark "urgent".
@@ -78,10 +102,11 @@ function cancelRequest(id) {
   return replan(request.date, `${request.name} cancelled`);
 }
 
-function addAbsence(absence) {
+// Staff have seen the options and picked one.
+function addAbsence(absence, option, reason) {
   db.absences.push({ ...absence, id: newId() });
   const doctor = DOCTORS.find(d => d.id === absence.doctorId);
-  return replan(absence.date, `${doctor.name} is away ${clock(absence.from)} to ${clock(absence.to)}`);
+  savePlan(absence.date, `${doctor.name} is away ${clock(absence.from)} to ${clock(absence.to)}`, option, reason);
 }
 
 function removeAbsence(id) {
@@ -96,7 +121,7 @@ function loadSampleDay(date, count, seed) {
     const id = newId();
     db.requests.push({ ...r, id, arrival: id, date, userId: null, reason: "Sample patient" });
   }
-  return replan(date, `Sample day loaded with ${count} patients`);
+  return replan(date, `Sample day loaded with ${count} patients`, true);
 }
 
 function clearDay(date) {

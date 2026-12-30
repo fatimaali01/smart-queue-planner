@@ -13,7 +13,7 @@ const get = id => document.getElementById(id);
 let day = null;          // the day staff are looking at
 let screen = null;
 let undoCopy = null;     // the database before the last change
-let pendingAbsence = null;
+let pending = null;      // options staff can choose from: { decision, absence }
 
 // ---------- SHOWING SCREENS ----------
 function show(name) {
@@ -23,7 +23,7 @@ function show(name) {
   get("menu").innerHTML = menu.map(([id, label]) =>
     `<button onclick="show('${id}')" ${id === screen ? 'aria-current="page"' : ""}>${label}</button>`).join("");
   get("userName").textContent = user.name;
-  get("screen").innerHTML = SCREENS[screen]();
+  get("screen").innerHTML = (card ? changeCard(card) : "") + SCREENS[screen]();
   window.scrollTo(0, 0);
 }
 
@@ -34,14 +34,17 @@ function start() {
   if (user) show(MENU[user.role][0][0]);
 }
 
-function toast(title, details, canUndo) {
-  get("toastText").innerHTML = `<b>${safe(title)}</b> ${safe(details)}`;
-  get("undoButton").hidden = !canUndo;
-  get("toast").hidden = false;
+// The card at the top of the screen that says what just happened
+let card = null; // { title, text, changes, canUndo, warn }
+
+function showCard(newCard) {
+  card = { text: "", changes: [], canUndo: false, warn: false, ...newCard };
+  show(screen);
 }
 
-function closeToast() {
-  get("toast").hidden = true;
+function closeCard() {
+  card = null;
+  show(screen);
 }
 
 function rememberForUndo() {
@@ -51,11 +54,11 @@ function rememberForUndo() {
 function undo() {
   db = JSON.parse(undoCopy);
   saveDb();
-  closeToast();
-  show(screen);
+  closeCard();
 }
 
 function setDay(value) {
+  card = null;
   if (value) day = value;
   show(screen);
 }
@@ -66,9 +69,16 @@ function changeDay(step) {
   setDay(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`);
 }
 
-function changesText(decision, ownName) {
-  const others = decision.changes.filter(c => !c.startsWith(ownName + " "));
-  return others.length ? others.join(". ") + "." : "Nobody else changed.";
+// Text and table for everybody except the patient we just handled
+function othersChanged(decision, ownId) {
+  const changes = decision.changes.filter(c => c.id !== ownId);
+  if (!changes.length) return { text: "No other appointment changed.", changes };
+  return { text: `${changes.length} other patient${changes.length > 1 ? "s" : ""} changed. They are now under "Patients to inform" on the schedule.`, changes };
+}
+
+function markInformed(id) {
+  confirmNotice(id);
+  show(screen);
 }
 
 // ---------- LOGIN ----------
@@ -111,7 +121,7 @@ function logOut() {
   sessionStorage.removeItem("userId");
   undoCopy = null;
   get("screen").innerHTML = "";
-  closeToast();
+  card = null;
   start();
 }
 
@@ -148,39 +158,38 @@ function submitRequest(event) {
   rememberForUndo();
   const { id, decision } = addRequest(request);
   const slot = planOn(request.date)[id];
-  show(screen);
-  const title = slot ? `${request.name} is booked at ${slotText(slot)}.` : `No slot fits ${request.name} yet, so they are on the waiting list.`;
-  toast(title, isStaff ? changesText(decision, request.name) : "", isStaff);
+  const others = isStaff ? othersChanged(decision, id) : { text: slot ? "" : "We will try again after every change. Check back here.", changes: [] };
+  showCard({
+    title: slot ? `${request.name} is booked at ${slotText(slot)}` : `${request.name} is on the waiting list`,
+    ...others, canUndo: isStaff, warn: !slot
+  });
 }
 
 function cancelFromStaff(id) {
   const name = db.requests.find(r => r.id === id).name;
   rememberForUndo();
   const decision = cancelRequest(id);
-  show(screen);
-  toast(`${name} is cancelled.`, changesText(decision, name), true);
+  showCard({ title: `${name} is cancelled`, ...othersChanged(decision, id), canUndo: true });
 }
 
 function cancelFromPatient(id) {
   if (!confirm("Cancel this appointment? Your slot will be offered to someone else.")) return;
   cancelRequest(id);
-  show(screen);
-  toast("Your appointment is cancelled.", "", false);
+  showCard({ title: "Your appointment is cancelled" });
 }
 
 function sampleDay() {
   rememberForUndo();
   const decision = loadSampleDay(day, 20, Math.floor(Math.random() * 1000) + 1);
-  show(screen);
-  toast("Sample day loaded.", decision.reason, true);
+  const n = decision.numbers || measure(decision.plan, buildProblem(day));
+  showCard({ title: "Sample day loaded", text: `${n.booked} patients booked, ${n.missed} on the waiting list.`, canUndo: true });
 }
 
 function askClearDay() {
   if (!confirm(`Remove every request on ${niceDate(day)}?`)) return;
   rememberForUndo();
   clearDay(day);
-  show(screen);
-  toast("Day cleared.", "", true);
+  showCard({ title: "Day cleared", canUndo: true });
 }
 
 // ---------- DOCTOR ABSENCE ----------
@@ -192,22 +201,31 @@ function previewAbsence(event) {
   form.querySelector(".error").textContent = wrong ? "The end time must be after the start time." : "";
   get("preview").innerHTML = "";
   if (wrong) return;
-  pendingAbsence = absence;
-  get("preview").innerHTML = previewHtml(decide(buildProblem(day, absence)));
+  pending = { decision: decide(buildProblem(day, absence)), absence };
+  get("preview").innerHTML = previewHtml(pending.decision);
 }
 
-function approveAbsence() {
+// Staff can always ask for a better plan of the whole day, but must approve it.
+function previewReplan() {
+  pending = { decision: decide(buildProblem(day)), absence: null };
+  get("preview").innerHTML = `<section>${previewHtml(pending.decision)}</section>`;
+}
+
+function usePlan(index) {
+  const { decision, absence } = pending;
+  const option = decision.options[index];
+  const reason = option.name === decision.chosen ? decision.reason : `Staff chose "${option.name}" instead of the recommended plan.`;
   rememberForUndo();
-  const decision = addAbsence(pendingAbsence);
-  show("schedule");
-  toast("New plan saved.", decision.reason, true);
+  if (absence) addAbsence(absence, option, reason);
+  else savePlan(day, "Staff re-planned the day", option, reason);
+  screen = "schedule";
+  showCard({ title: "New plan saved", ...othersChanged(option, null), canUndo: true });
 }
 
 function bringBack(id) {
   rememberForUndo();
   const decision = removeAbsence(id);
-  show(screen);
-  toast("Absence removed.", decision.reason, true);
+  showCard({ title: "Absence removed", ...othersChanged(decision, null), canUndo: true });
 }
 
 // ---------- CALENDAR ----------
@@ -241,6 +259,7 @@ function runExperiment() {
     const rows = [
       { label: "New day, 20 patients", ...compareNewDays(20, 20) },
       { label: "New day, 28 patients", ...compareNewDays(28, 20) },
+      { label: "1 urgent booking", ...compareChanges("urgent", 20, 20) },
       { label: "3 cancellations", ...compareChanges("cancel", 20, 20) },
       { label: "Doctor absent", ...compareChanges("absent", 20, 20) }
     ];

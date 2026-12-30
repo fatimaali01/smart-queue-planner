@@ -79,7 +79,81 @@
         "wait": 26.25,
         "changed": 0,
         "cost": 270
-      }
+      },
+      "changes": [
+        {
+          "id": 1,
+          "name": "Ayesha",
+          "old": null,
+          "now": {
+            "doctorId": 2,
+            "start": 840
+          }
+        },
+        {
+          "id": 2,
+          "name": "Bilal",
+          "old": null,
+          "now": {
+            "doctorId": 1,
+            "start": 660
+          }
+        },
+        {
+          "id": 3,
+          "name": "Sana",
+          "old": null,
+          "now": {
+            "doctorId": 3,
+            "start": 840
+          }
+        },
+        {
+          "id": 4,
+          "name": "Usman",
+          "old": null,
+          "now": {
+            "doctorId": 1,
+            "start": 630
+          }
+        },
+        {
+          "id": 5,
+          "name": "Zainab",
+          "old": null,
+          "now": {
+            "doctorId": 1,
+            "start": 600
+          }
+        },
+        {
+          "id": 6,
+          "name": "Hassan",
+          "old": null,
+          "now": {
+            "doctorId": 1,
+            "start": 870
+          }
+        },
+        {
+          "id": 7,
+          "name": "Mariam",
+          "old": null,
+          "now": {
+            "doctorId": 2,
+            "start": 660
+          }
+        },
+        {
+          "id": 8,
+          "name": "Ali",
+          "old": null,
+          "now": {
+            "doctorId": 3,
+            "start": 600
+          }
+        }
+      ]
     },
     {
       "name": "Plan whole day with CSP",
@@ -125,18 +199,156 @@
         "wait": 26.25,
         "changed": 0,
         "cost": 270
-      }
+      },
+      "changes": [
+        {
+          "id": 1,
+          "name": "Ayesha",
+          "old": null,
+          "now": {
+            "doctorId": 2,
+            "start": 840
+          }
+        },
+        {
+          "id": 2,
+          "name": "Bilal",
+          "old": null,
+          "now": {
+            "doctorId": 1,
+            "start": 660
+          }
+        },
+        {
+          "id": 3,
+          "name": "Sana",
+          "old": null,
+          "now": {
+            "doctorId": 3,
+            "start": 840
+          }
+        },
+        {
+          "id": 4,
+          "name": "Usman",
+          "old": null,
+          "now": {
+            "doctorId": 1,
+            "start": 630
+          }
+        },
+        {
+          "id": 5,
+          "name": "Zainab",
+          "old": null,
+          "now": {
+            "doctorId": 1,
+            "start": 600
+          }
+        },
+        {
+          "id": 6,
+          "name": "Hassan",
+          "old": null,
+          "now": {
+            "doctorId": 1,
+            "start": 870
+          }
+        },
+        {
+          "id": 7,
+          "name": "Mariam",
+          "old": null,
+          "now": {
+            "doctorId": 2,
+            "start": 660
+          }
+        },
+        {
+          "id": 8,
+          "name": "Ali",
+          "old": null,
+          "now": {
+            "doctorId": 3,
+            "start": 600
+          }
+        }
+      ]
     }
   ],
   "reason": "Both plans cost 270, so the agent kept the repair.",
   "changes": [
-    "Ayesha booked at 14:00 with Dr. Ahmed Raza",
-    "Bilal booked at 11:00 with Dr. Sara Khan",
-    "Sana booked at 14:00 with Dr. Nadia Malik",
-    "Usman booked at 10:30 with Dr. Sara Khan",
-    "Zainab booked at 10:00 with Dr. Sara Khan",
-    "Hassan booked at 14:30 with Dr. Sara Khan",
-    "Mariam booked at 11:00 with Dr. Ahmed Raza",
-    "Ali booked at 10:00 with Dr. Nadia Malik"
+    {
+      "id": 1,
+      "name": "Ayesha",
+      "old": null,
+      "now": {
+        "doctorId": 2,
+        "start": 840
+      }
+    },
+    {
+      "id": 2,
+      "name": "Bilal",
+      "old": null,
+      "now": {
+        "doctorId": 1,
+        "start": 660
+      }
+    },
+    {
+      "id": 3,
+      "name": "Sana",
+      "old": null,
+      "now": {
+        "doctorId": 3,
+        "start": 840
+      }
+    },
+    {
+      "id": 4,
+      "name": "Usman",
+      "old": null,
+      "now": {
+        "doctorId": 1,
+        "start": 630
+      }
+    },
+    {
+      "id": 5,
+      "name": "Zainab",
+      "old": null,
+      "now": {
+        "doctorId": 1,
+        "start": 600
+      }
+    },
+    {
+      "id": 6,
+      "name": "Hassan",
+      "old": null,
+      "now": {
+        "doctorId": 1,
+        "start": 870
+      }
+    },
+    {
+      "id": 7,
+      "name": "Mariam",
+      "old": null,
+      "now": {
+        "doctorId": 2,
+        "start": 660
+      }
+    },
+    {
+      "id": 8,
+      "name": "Ali",
+      "old": null,
+      "now": {
+        "doctorId": 3,
+        "start": 600
+      }
+    }
   ]
 }

@@ -7,5 +7,5 @@ const files = ["data", "constraints", "cost", "fcfs", "csp", "astar", "agent", "
 const code = files.map(f => fs.readFileSync(path.join(__dirname, "../js", f + ".js"), "utf8")).join("\n");
 const names = ["DOCTORS", "ROOMS", "sampleRequests", "getDomain", "fits", "findViolations", "requestCost",
   "planCost", "measure", "firstComeFirstServed", "backtrack", "planWholeDay", "repairPlan", "decide",
-  "sampleProblem", "compareNewDays", "compareChanges", "compareSearch", "makeCalendar"];
+  "sampleProblem", "compareNewDays", "compareChanges", "compareSearch", "makeCalendar", "MAX_MOVES"];
 module.exports = new Function(`${code}\nreturn { ${names.join(", ")} };`)();

@@ -2,6 +2,8 @@
 //
 // Everyone whose slot is still valid keeps it. A* only finds slots for the
 // patients who have none (new, waiting, or their doctor became absent).
+// If an urgent or high patient still has no slot, makeRoom() may move a few
+// less urgent patients.
 //
 // State:  the choices made for the first k patients
 // Action: give the next patient a free slot, or leave them waiting
@@ -12,7 +14,8 @@
 // is never lower than h. That makes h admissible, and the first finished state
 // taken from the queue is the cheapest one.
 
-const BATCH = 4; // patients solved together, because states grow very fast
+const BATCH = 4;     // patients solved together, because states grow very fast
+const MAX_MOVES = 2; // fairness: patients that one change may move to make room
 
 function repairPlan(problem, stats, useHeuristic = true, limit = 200) {
   let plan = keepValidSlots(problem);
@@ -23,7 +26,42 @@ function repairPlan(problem, stats, useHeuristic = true, limit = 200) {
   for (let i = 0; i < toPlace.length; i += BATCH) {
     plan = aStar(toPlace.slice(i, i + BATCH), plan, problem, stats, useHeuristic, limit);
   }
+
+  let movesLeft = MAX_MOVES;
+  for (const patient of toPlace) {
+    if (plan[patient.id] || movesLeft === 0) continue;
+    const result = makeRoom(patient, plan, problem, stats, movesLeft);
+    if (result) {
+      movesLeft -= result.moved;
+      plan = result.plan;
+    }
+  }
   return plan;
+}
+
+// Tries to fit one patient by moving 1 other patient, then 2.
+// Only less urgent patients can move, and they must all get another slot
+// inside their own time window. Nobody loses their appointment.
+function makeRoom(patient, plan, problem, stats, movesLeft) {
+  const others = problem.requests.filter(r => plan[r.id] && r.priority > patient.priority
+    && overlaps(plan[r.id].start, plan[r.id].start + r.minutes, patient.from, patient.to));
+
+  const groups = [others.map(r => [r]), []];
+  others.forEach((a, i) => others.slice(i + 1).forEach(b => groups[1].push([a, b])));
+
+  for (let moved = 1; moved <= movesLeft; moved++) {
+    let best = null;
+    for (const group of groups[moved - 1]) {
+      const rest = { ...plan };
+      group.forEach(r => delete rest[r.id]);
+      const everyone = [patient, ...group];
+      const candidate = aStar(everyone, rest, problem, stats, true, 50);
+      if (!everyone.every(r => candidate[r.id])) continue;
+      if (!best || planCost(candidate, problem) < planCost(best, problem)) best = candidate;
+    }
+    if (best) return { plan: best, moved };
+  }
+  return null;
 }
 
 function aStar(patients, startPlan, problem, stats, useHeuristic, limit) {

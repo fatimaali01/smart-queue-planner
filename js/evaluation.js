@@ -27,13 +27,17 @@ function compareNewDays(patients, days) {
 }
 
 // Experiment 2: change a planned day. Both methods start from the same plan.
-// event is "cancel" (3 patients cancel) or "absent" (Dr. Raza leaves until 13:00).
+// event is "urgent" (one urgent patient books), "cancel" (3 patients cancel)
+// or "absent" (Dr. Raza leaves until 13:00).
 function compareChanges(event, patients, days) {
   const fcfs = [], agent = [];
   for (let seed = 1; seed <= days; seed++) {
     const before = sampleProblem(patients, seed);
     const problem = { ...before, current: decide(before).plan };
-    if (event === "cancel") {
+    if (event === "urgent") {
+      const extra = sampleRequests(60, seed + 500).find(r => r.priority === URGENT);
+      problem.requests = [...before.requests, { ...extra, id: 999, arrival: 999 }];
+    } else if (event === "cancel") {
       const booked = before.requests.filter(r => problem.current[r.id]);
       const cancelled = [2, 5, 8].map(i => booked[i].id);
       problem.requests = before.requests.filter(r => !cancelled.includes(r.id));
@@ -42,7 +46,7 @@ function compareChanges(event, patients, days) {
         ? { ...d, blocked: [...d.blocked, { from: 540, to: 780 }] } : d);
     }
     fcfs.push(measure(firstComeFirstServed(problem), problem));
-    agent.push(measure(decide(problem).plan, problem));
+    agent.push(measure(decide(problem, event === "absent").plan, problem));
   }
   return { event, patients, days, fcfs: summarise(fcfs), agent: summarise(agent) };
 }

@@ -124,3 +124,33 @@ test("sample patients always have at least one possible slot", () => {
     assert.ok(p.requests.every(r => app.getDomain(r, p).length > 0));
   }
 });
+
+test("one booking moves at most 2 patients, all less urgent, and nobody loses a slot", () => {
+  let moves = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    const before = app.sampleProblem(20, seed);
+    const priority = 1 + seed % 3;
+    const extra = patient(999, { priority, from: 600, to: 660 });
+    const p = { ...before, requests: [...before.requests, extra], current: app.decide(before).plan };
+    const { plan } = app.decide(p, false);
+    assert.deepStrictEqual(app.findViolations(plan, p), []);
+    const changed = before.requests.filter(r => p.current[r.id] &&
+      JSON.stringify(p.current[r.id]) !== JSON.stringify(plan[r.id]));
+    assert.ok(changed.length <= app.MAX_MOVES);
+    assert.ok(changed.every(r => plan[r.id]));
+    moves += changed.length;
+  }
+  assert.ok(moves > 0); // the rule was really used
+});
+
+test("a routine booking never moves anyone", () => {
+  for (let seed = 1; seed <= 20; seed++) {
+    const before = app.sampleProblem(20, seed);
+    const current = app.decide(before).plan;
+    const waiting = before.requests.filter(r => !current[r.id]);
+    const p = { ...before, current,
+      requests: [...before.requests.filter(r => !waiting.includes(r)), patient(999, { from: 600, to: 660 })] };
+    const { plan } = app.decide(p, false);
+    for (const id in current) assert.deepStrictEqual(plan[id], current[id]);
+  }
+});

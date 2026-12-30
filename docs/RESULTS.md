@@ -20,10 +20,12 @@ Both methods start from the same plan.
 
 | Event | Method | Missed | Urgent missed | Average wait (min) | Appointments changed | Cost |
 |---|---|---|---|---|---|---|
+| 1 urgent booking | FCFS | 0.6 | 0.5 | 38.2 | 0.0 | 3553 |
+| 1 urgent booking | Our agent | 0.3 | 0.2 | 39.8 | 0.3 | 2132 |
 | 3 cancellations | FCFS | 0.1 | 0.0 | 38.0 | 0.0 | 932 |
-| 3 cancellations | Our agent | 0.1 | 0.0 | 32.0 | 1.6 | 866 |
+| 3 cancellations | Our agent | 0.1 | 0.0 | 38.0 | 0.0 | 932 |
 | Doctor absent 9:00 to 13:00 | FCFS | 2.2 | 0.5 | 61.0 | 4.4 | 6744 |
-| Doctor absent 9:00 to 13:00 | Our agent | 0.9 | 0.3 | 65.8 | 9.8 | 4182 |
+| Doctor absent 9:00 to 13:00 | Our agent | 0.9 | 0.3 | 66.0 | 9.6 | 4182 |
 
 ## 3. Search effort
 

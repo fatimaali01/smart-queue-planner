@@ -25,8 +25,9 @@ lines.push("## 1. Planning a new day", "");
 table([12, 20, 28].map(n => app.compareNewDays(n, DAYS)), "Patients", r => r.patients);
 
 lines.push("## 2. Changing a planned day (20 patients)", "", "Both methods start from the same plan.", "");
-table([app.compareChanges("cancel", 20, DAYS), app.compareChanges("absent", 20, DAYS)], "Event",
-  r => r.event === "cancel" ? "3 cancellations" : "Doctor absent 9:00 to 13:00");
+const EVENTS = { urgent: "1 urgent booking", cancel: "3 cancellations", absent: "Doctor absent 9:00 to 13:00" };
+table([app.compareChanges("urgent", 20, DAYS), app.compareChanges("cancel", 20, DAYS), app.compareChanges("absent", 20, DAYS)], "Event",
+  r => EVENTS[r.event]);
 
 lines.push("## 3. Search effort", "",
   "Backtracking rows: find slots for about 20 patients, limit 5000. Last two rows: place 3 patients, limit 1000.", "",
