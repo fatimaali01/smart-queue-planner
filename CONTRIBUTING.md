@@ -1,16 +1,15 @@
 # Contributions
 
-Fill this in with what each person really did. It should match the commit history.
+We are a team of two, agreed with our teacher. The table follows the commit history. We built the project with Claude Code, see [AI_USAGE.md](AI_USAGE.md).
 
 | Member | GitHub account | Responsible for | Work done |
 |---|---|---|---|
-| Fatima Ali | fatimaali01 | _to add_ | Directed the first version built with Claude Code |
-| Hamna | _to add_ | _to add_ | _to add_ |
-| Third member | _to add_ | _to add_ | _to add_ |
+| Fatima Ali | fatimaali01 | Planner, first version of the app, evaluation | Prototype, CSP, A* and agent, first come first served baseline, tests, calendar export, login and booking, staff and patient screens, fairness rule for urgent bookings, live updates between tabs, main documents |
+| Hamna | hamnasamar | Settings, manual test cases, redesign | Hours and rooms section, Settings screen with reset, manual test cases, blue design, new layout of the Schedule, Patients, Doctors, login and patient pages, phone and tablet layout |
 
-## Open tasks
+## Ideas for later
 
-Each one is a separate piece of work for its own branch and pull request.
+Not part of this submission. Each one would get its own branch and pull request.
 
 - [ ] Let staff change the lunch time of each doctor in Hours and rooms
 - [ ] Search and priority filter on the Patients screen
@@ -27,4 +26,4 @@ Each one is a separate piece of work for its own branch and pull request.
 1. `git pull`, then `git checkout -b your-task`
 2. Commit from your own account while you work
 3. Run `npm test`
-4. Push and open a pull request for another member to review
+4. Push and open a pull request for the other member to review
