@@ -1,0 +1,252 @@
+// Every function here returns the HTML of one screen or one part of it.
+
+function safe(text) {
+  return String(text).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+}
+
+function niceDate(date) {
+  return new Date(date + "T12:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+}
+
+function pill(priority) {
+  const name = PRIORITY_NAMES[priority];
+  return `<span class="pill ${name.toLowerCase()}">${name}</span>`;
+}
+
+function serviceName(id) {
+  return SERVICES.find(s => s.id === id).name;
+}
+
+function timeOptions(from, to, step, chosen) {
+  let html = "";
+  for (let t = from; t <= to; t += step) html += `<option value="${t}" ${t === chosen ? "selected" : ""}>${clock(t)}</option>`;
+  return html;
+}
+
+const serviceOptions = () => SERVICES.map(s => `<option value="${s.id}">${s.name} (${s.minutes} min)</option>`).join("");
+const doctorOptions = () => DOCTORS.map(d => `<option value="${d.id}">${d.name}</option>`).join("");
+
+function dayBar(date, buttons = "") {
+  return `<div class="daybar">
+    <button type="button" onclick="changeDay(-1)" aria-label="Previous day">&lsaquo;</button>
+    <input type="date" value="${date}" onchange="setDay(this.value)" aria-label="Day">
+    <button type="button" onclick="changeDay(1)" aria-label="Next day">&rsaquo;</button>
+    ${buttons}</div>`;
+}
+
+// ---------- STAFF: SCHEDULE ----------
+function scheduleScreen(date) {
+  const problem = buildProblem(date);
+  const plan = planOn(date);
+  const n = measure(plan, problem);
+  const waiting = problem.requests.filter(r => !plan[r.id]);
+  const log = db.log.filter(l => l.date === date);
+
+  if (problem.requests.length === 0) {
+    return `<div class="head"><div><h1>Schedule</h1><p>${niceDate(date)}</p></div>${dayBar(date)}</div>
+      <section class="blank"><h2>No requests for this day</h2>
+      <p>Add a patient, or load invented patients to try the planner.</p>
+      <button class="main" onclick="show('patients')">Add a patient</button>
+      <button onclick="sampleDay()">Load sample day</button></section>`;
+  }
+
+  return `<div class="head"><div><h1>Schedule</h1><p>${niceDate(date)}</p></div>
+      ${dayBar(date, `<button onclick="exportDay()">Export calendar</button>`)}</div>
+    <div class="numbers">
+      <div><b>${n.booked}</b> booked</div>
+      <div class="${n.missed ? "warn" : ""}"><b>${n.missed}</b> on waiting list</div>
+      <div><b>${Math.round(n.wait)}<small> min</small></b> average wait</div>
+      <div><b>${ROOMS}</b> rooms for ${DOCTORS.length} doctors</div>
+    </div>
+    <div class="columns">
+      <section class="schedule">
+        <div class="title"><h2>Appointments</h2><span>${pill(1)} ${pill(2)} ${pill(3)}</span></div>
+        ${dayGrid(problem, plan)}${dayList(problem, plan)}
+      </section>
+      <div>
+        <section><h2>Waiting list</h2>${waiting.length
+          ? `<ul class="people">${waiting.map(r => `<li><span><b>${safe(r.name)}</b><small>${serviceName(r.serviceId)}, ${clock(r.from)} to ${clock(r.to)}</small><small>${waitingReason(r, problem)}</small></span>${pill(r.priority)}</li>`).join("")}</ul>
+             <p class="hint">The agent tries these patients again after every change.</p>`
+          : `<p class="hint">Everyone has a slot.</p>`}</section>
+        <section><h2>Agent decisions</h2><ol class="log">${log.slice(0, 5).map(logItem).join("")}</ol></section>
+      </div>
+    </div>`;
+}
+
+function waitingReason(request, problem) {
+  const wanted = DOCTORS.find(d => d.id === request.doctorId);
+  if (getDomain(request, problem).length === 0) return `${wanted ? wanted.name + " is" : "Doctors are"} away at this time`;
+  return wanted ? `Asked for ${wanted.name}, who is full` : "All suitable slots are taken";
+}
+
+function logItem(item) {
+  return `<li><b>${safe(item.title)}</b> <small>${item.time}</small><p>${safe(item.reason)}</p>
+    ${item.changes.length ? `<details><summary>${item.changes.length} change${item.changes.length > 1 ? "s" : ""}</summary>
+      <ul>${item.changes.map(c => `<li>${safe(c)}</li>`).join("")}</ul></details>` : ""}</li>`;
+}
+
+const ROW = 26; // height of 15 minutes in pixels
+
+function dayGrid(problem, plan) {
+  const top = t => (t - DAY_START) / STEP * ROW;
+  const height = top(DAY_END);
+  let hours = "";
+  for (let t = DAY_START; t < DAY_END; t += 60) hours += `<span style="top:${top(t)}px">${clock(t)}</span>`;
+
+  const columns = problem.doctors.map(d => {
+    const closed = [{ from: DAY_START, to: d.start }, { from: d.end, to: DAY_END }, ...d.blocked];
+    let html = closed.filter(b => b.to > b.from).map(b =>
+      `<div class="closed" style="top:${top(b.from)}px;height:${top(b.to) - top(b.from)}px">${b.doctorId ? "Away" : b.from === 780 ? "Lunch" : ""}</div>`).join("");
+    for (const r of problem.requests) {
+      const slot = plan[r.id];
+      if (!slot || slot.doctorId !== d.id) continue;
+      html += `<div class="visit ${PRIORITY_NAMES[r.priority].toLowerCase()}" style="top:${top(slot.start) + 1}px;height:${r.minutes / STEP * ROW - 2}px"
+        title="${safe(r.name)}, ${serviceName(r.serviceId)}, ${clock(slot.start)} to ${clock(slot.start + r.minutes)}">
+        <b>${safe(r.name)}</b> <span>${clock(slot.start)}${r.minutes > 15 ? ", " + serviceName(r.serviceId) : ""}</span></div>`;
+    }
+    return `<div class="doctor"><h3>${d.name}</h3><div class="lane" style="height:${height}px">${html}</div></div>`;
+  }).join("");
+  return `<div class="grid"><div class="hours" style="height:${height}px">${hours}</div>${columns}</div>`;
+}
+
+// The same day as a list. Shown instead of the grid on phones.
+function dayList(problem, plan) {
+  const booked = problem.requests.filter(r => plan[r.id]).sort((a, b) => plan[a.id].start - plan[b.id].start);
+  return `<ul class="people daylist">${booked.map(r => `<li><time>${clock(plan[r.id].start)}</time><span><b>${safe(r.name)}</b>
+    <small>${serviceName(r.serviceId)}, ${DOCTORS.find(d => d.id === plan[r.id].doctorId).name}</small></span>${pill(r.priority)}</li>`).join("")}</ul>`;
+}
+
+// ---------- STAFF: PATIENTS ----------
+function patientsScreen(date) {
+  const plan = planOn(date);
+  const list = requestsOn(date);
+  return `<div class="head"><div><h1>Patients</h1><p>${niceDate(date)}</p></div>${dayBar(date)}</div>
+    <div class="columns form-first">
+      <section><h2>Add a patient</h2>${requestForm(true)}</section>
+      <section><div class="title"><h2>Requests (${list.length})</h2>
+        ${list.length ? `<button onclick="askClearDay()">Clear day</button>` : `<button onclick="sampleDay()">Load sample day</button>`}</div>
+        ${list.length ? `<table class="cards"><thead><tr><th>Patient</th><th>Priority</th><th>Available</th><th>Appointment</th><th></th></tr></thead><tbody>
+        ${list.map(r => `<tr><td><b>${safe(r.name)}</b><small>${serviceName(r.serviceId)}</small></td><td>${pill(r.priority)}</td>
+          <td data-label="Available">${clock(r.from)} to ${clock(r.to)}</td>
+          <td data-label="Appointment">${plan[r.id] ? slotText(plan[r.id]) : `<span class="missed">Waiting list</span>`}</td>
+          <td><button onclick="cancelFromStaff(${r.id})" aria-label="Cancel ${safe(r.name)}">Cancel</button></td></tr>`).join("")}</tbody></table>`
+          : `<p class="hint">No requests yet. Add the first patient with the form.</p>`}
+      </section></div>`;
+}
+
+function requestForm(isStaff) {
+  return `<form id="requestForm" onsubmit="submitRequest(event)" novalidate>
+    <label class="full">Patient name<input name="name" maxlength="40" autocomplete="off" value="${isStaff ? "" : safe(currentUser().name)}"></label>
+    ${isStaff
+      ? `<label class="full">Priority<select name="priority"><option value="3">Routine</option><option value="2">High</option><option value="1">Urgent</option></select></label>`
+      : `<label>Date<input type="date" name="date" min="${dayText(1)}" max="${dayText(30)}" value="${dayText(1)}"></label>
+         <label>Age<input type="number" name="age" min="0" max="120" inputmode="numeric"></label>`}
+    <label class="full">Service<select name="service">${serviceOptions()}</select></label>
+    <label>Available from<select name="from">${timeOptions(DAY_START, DAY_END - 15, 30, DAY_START)}</select></label>
+    <label>Finished by<select name="to">${timeOptions(DAY_START + 30, DAY_END, 30, 720)}</select></label>
+    <label class="full">Doctor<select name="doctor"><option value="">Any doctor</option>${doctorOptions()}</select></label>
+    <p class="error" role="alert"></p>
+    <button class="main">${isStaff ? "Add patient" : "Request appointment"}</button></form>`;
+}
+
+// ---------- STAFF: DOCTORS ----------
+function doctorsScreen(date) {
+  const plan = planOn(date);
+  const away = db.absences.filter(a => a.date === date);
+  return `<div class="head"><div><h1>Doctors</h1><p>${niceDate(date)}</p></div>${dayBar(date)}</div>
+    <div class="cards3">${DOCTORS.map(d => `<section><h2>${d.name}</h2>
+      <p>${clock(d.start)} to ${clock(d.end)}, lunch 13:00 to 14:00</p>
+      <p class="hint">${d.services.map(serviceName).join(", ")}</p>
+      <p><b>${Object.values(plan).filter(s => s.doctorId === d.id).length}</b> appointments</p>
+      ${away.filter(a => a.doctorId === d.id).map(a => `<p class="away">Away ${clock(a.from)} to ${clock(a.to)}
+        <button onclick="bringBack(${a.id})">Remove</button></p>`).join("")}</section>`).join("")}</div>
+    <section><h2>Record an absence</h2>
+      <p class="hint">The agent shows its new plan first. Nothing changes until you approve it.</p>
+      <form id="absenceForm" class="inline" onsubmit="previewAbsence(event)">
+        <label>Doctor<select name="doctor">${doctorOptions()}</select></label>
+        <label>Away from<select name="from">${timeOptions(DAY_START, DAY_END - 30, 30, DAY_START)}</select></label>
+        <label>Until<select name="to">${timeOptions(DAY_START + 30, DAY_END, 30, 780)}</select></label>
+        <button class="main">Preview new plan</button><p class="error" role="alert"></p></form>
+      <div id="preview"></div></section>`;
+}
+
+function previewHtml(decision) {
+  return `<h3>Two possible plans</h3><div class="options">${decision.options.map(o => `
+    <div class="${o.name === decision.chosen ? "chosen" : ""}"><b>${o.name}</b>${o.name === decision.chosen ? " <span class='tag'>Chosen</span>" : ""}
+      <dl><dt>Missed</dt><dd>${o.numbers.missed}</dd><dt>Average wait</dt><dd>${Math.round(o.numbers.wait)} min</dd>
+      <dt>Appointments changed</dt><dd>${o.numbers.changed}</dd><dt>Cost</dt><dd>${o.numbers.cost}</dd></dl></div>`).join("")}</div>
+    <p>${safe(decision.reason)}</p>
+    <ul>${decision.changes.map(c => `<li>${safe(c)}</li>`).join("") || "<li>No appointments change.</li>"}</ul>
+    <button class="main" onclick="approveAbsence()">Approve this plan</button>
+    <button onclick="show('doctors')">Discard</button>`;
+}
+
+// ---------- STAFF: COMPARE ----------
+function compareTable(rows) {
+  const row = (label, name, n) => `<tr><td>${label}</td><td>${name}</td><td>${n.missed.toFixed(1)}</td><td>${n.urgentMissed.toFixed(1)}</td>
+    <td>${n.wait.toFixed(1)} min</td><td>${n.changed.toFixed(1)}</td><td>${Math.round(n.cost)}</td></tr>`;
+  return `<div class="scroll"><table><thead><tr><th></th><th>Method</th><th>Missed</th><th>Urgent missed</th><th>Average wait</th><th>Changed</th><th>Cost</th></tr></thead>
+    <tbody>${rows.map(r => row(r.label, "First come, first served", r.fcfs) + row("", "<b>Our agent</b>", r.agent)).join("")}</tbody></table></div>`;
+}
+
+function compareScreen(date) {
+  const problem = { ...buildProblem(date), current: {} };
+  let today = `<p class="hint">There are no requests on this day. Load a sample day from the Schedule screen.</p>`;
+  if (problem.requests.length) {
+    today = compareTable([{ label: `${problem.requests.length} patients`,
+      fcfs: measure(firstComeFirstServed(problem), problem), agent: measure(decide(problem).plan, problem) }]);
+  }
+  return `<div class="head"><div><h1>Compare</h1><p>Our agent against first come, first served. Lower is better.</p></div>${dayBar(date)}</div>
+    <section><h2>${niceDate(date)}</h2><p class="hint">Both methods plan the same requests from an empty schedule.</p>${today}</section>
+    <section><div class="title"><h2>Experiment on random days</h2><button class="main" onclick="runExperiment()">Run experiment</button></div>
+      <p class="hint">Plans 20 invented days with each method, then repeats with cancellations and an absent doctor.</p>
+      <div id="experiment" aria-live="polite"></div></section>`;
+}
+
+// ---------- ABOUT ----------
+function aboutScreen() {
+  const table = (title, rows) => `<section><h2>${title}</h2><table class="about">${rows.map(([a, b]) => `<tr><th>${a}</th><td>${b}</td></tr>`).join("")}</table></section>`;
+  return `<div class="head"><div><h1>How it works</h1><p>The AI ideas behind the planner and where to find them in the code.</p></div></div>
+    <div class="halves">${table("The agent (PEAS), agent.js", [
+      ["Performance", "Few missed patients, short waits, few changed appointments"],
+      ["Environment", "One clinic day with doctors, rooms and patients"],
+      ["Actuators", "Book, move or drop an appointment"],
+      ["Sensors", "New requests, cancellations and doctor absences"]])}
+    ${table("The day as a CSP, csp.js", [
+      ["Variables", "The patients"],
+      ["Domains", "Every doctor and time each patient could take"],
+      ["Constraints", "One patient per doctor at a time, and only 2 rooms"],
+      ["Search", "Backtracking with MRV and forward checking"]])}
+    ${table("Repair with A*, astar.js", [
+      ["State", "Choices made for the first few patients"],
+      ["Action", "Give the next patient a slot, or leave them waiting"],
+      ["g", "Cost of the choices so far"],
+      ["h", "Cheapest slot still open to each patient left"]])}
+    ${table("Cost of a plan, cost.js", [
+      ["Waiting", "1 point a minute, 2 for high and 3 for urgent patients"],
+      ["Missed", "800 routine, 2000 high, 5000 urgent"],
+      ["Moved", "30 for changing a confirmed time"],
+      ["Dropped", "300 extra for taking a confirmed slot away"]])}</div>`;
+}
+
+// ---------- PATIENT ----------
+function myScreen() {
+  const user = currentUser();
+  const mine = db.requests.filter(r => r.userId === user.id && r.date >= dayText(0)).sort((a, b) => a.date.localeCompare(b.date));
+  return `<div class="head"><div><h1>Hello, ${safe(user.name.split(" ")[0])}</h1><p>Tell us when you are free and we will find the best slot.</p></div></div>
+    <div class="columns form-first"><section><h2>Request an appointment</h2>${requestForm(false)}
+      <p class="hint">In an emergency, call the clinic instead of booking here.</p></section>
+    <section><h2>My appointments</h2>${mine.length ? mine.map(ticket).join("")
+      : `<p class="hint">You have no appointments yet. Send a request and it will show up here.</p>`}</section></div>`;
+}
+
+function ticket(r) {
+  const slot = planOn(r.date)[r.id];
+  const canChange = r.date > dayText(0);
+  return `<article class="ticket ${slot ? "" : "waiting"}"><div class="when">${slot ? clock(slot.start) : "Waiting"}</div>
+    <div><b>${serviceName(r.serviceId)}</b> for ${safe(r.name)}<br>${niceDate(r.date)}${slot ? ", " + DOCTORS.find(d => d.id === slot.doctorId).name : ""}
+      <p class="hint">${slot ? "" : "No slot is free yet. We try again after every change. "}Priority: ${PRIORITY_NAMES[r.priority]} (${safe(r.reason)})</p>
+      ${r.changedFrom ? `<p class="changed">Your time changed. It was ${safe(r.changedFrom)}.</p>` : ""}
+      ${slot ? `<button onclick="exportOne(${r.id})">Add to calendar</button>` : ""}
+      ${canChange ? `<button onclick="cancelFromPatient(${r.id})">Cancel</button>` : ""}</div></article>`;
+}
