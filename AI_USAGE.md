@@ -20,6 +20,7 @@ AI wrote most of the first version of the code, tests and documents from our ins
 | "Start on Patients" (Hamna, redesign) | Shorter form, waiting patients first in the list, quieter Cancel buttons |
 | "Start on Doctors" (Hamna, redesign) | Doctors in one row, absence form on top, forms that fit on tablets |
 | "Do login page first" (Hamna, redesign) | Labelled colour boxes, form in a card, password rule shown early |
+| "Check the patient's own page on every screen size and fix what doesn't fit" (Hamna, redesign) | Appointment time above the details on phones, wider date box, link to the changed appointment |
 
 ## Problems found and corrected
 

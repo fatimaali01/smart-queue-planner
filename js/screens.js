@@ -290,10 +290,10 @@ function myScreen() {
   const user = currentUser();
   const mine = db.requests.filter(r => r.userId === user.id && r.date >= dayText(0)).sort((a, b) => a.date.localeCompare(b.date));
   return `<div class="head"><div><h1>Hello, ${safe(user.name.split(" ")[0])}</h1><p>Tell us when you are free and we will find the best slot.</p></div></div>
-    ${mine.some(r => r.notice) ? `<p class="changed"><b>One of your appointments has changed.</b> See it under My appointments.</p>` : ""}
-    <div class="columns form-first"><section><h2>Request an appointment</h2>${requestForm(false)}
+    ${mine.some(r => r.notice) ? `<p class="changed"><b>One of your appointments has changed.</b> <a href="#mine">See it under My appointments</a></p>` : ""}
+    <div class="columns my-page"><section><h2>Request an appointment</h2>${requestForm(false)}
       <p class="hint">In an emergency, call the clinic instead of booking here.</p></section>
-    <section><h2>My appointments</h2>${mine.length ? mine.map(ticket).join("")
+    <section id="mine"><h2>My appointments</h2>${mine.length ? mine.map(ticket).join("")
       : `<p class="hint">You have no appointments yet. Send a request and it will show up here.</p>`}</section></div>`;
 }
 
