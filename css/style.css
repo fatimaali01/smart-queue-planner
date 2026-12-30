@@ -23,6 +23,8 @@ button:hover { background: var(--soft); }
 button.main { background: var(--main); border-color: var(--main); color: #fff; font-weight: 600; }
 button.main:hover { background: var(--deep); }
 button.link { border: 0; background: none; color: var(--main); font-weight: 600; }
+button.quiet { border-color: transparent; background: none; color: var(--grey); }
+button.quiet:hover { border-color: var(--error); color: var(--error); }
 label { font-size: 14px; font-weight: 600; min-width: 0; }
 input, select { display: block; width: 100%; min-width: 0; height: 44px; margin-top: 4px; padding: 0 10px; font: inherit; font-size: 16px; font-weight: 400; color: inherit; background: #fff; border: 1px solid #7f92a8; border-radius: 8px; }
 form { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
@@ -137,6 +139,10 @@ dd { font-weight: 600; }
   .columns, .columns.form-first { grid-template-columns: minmax(0, 1fr); }
   .day .todo, .day .schedule, .day .decisions { grid-column: 1; grid-row: auto; }
 }
+/* Medium screens: the staff form shows two fields in each row */
+@media (min-width: 761px) and (max-width: 1080px) {
+  form.staff .full { grid-column: auto; }
+}
 @media (max-width: 760px) {
   .login { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
   .welcome { padding: 24px; }
@@ -164,6 +170,7 @@ dd { font-weight: 600; }
   .cards thead { display: none; }
   .cards tr { display: grid; grid-template-columns: 1fr auto; padding: 10px 0; border-bottom: 1px solid var(--line); }
   .cards td { border: 0; padding: 3px 0; }
+  .cards button.quiet { padding-left: 0; }
   .cards td[data-label] { grid-column: 1 / -1; }
   .cards td[data-label]::before { content: attr(data-label) ": "; color: var(--grey); }
 }

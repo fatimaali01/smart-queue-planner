@@ -137,7 +137,9 @@ function dayList(problem, plan) {
 // ---------- STAFF: PATIENTS ----------
 function patientsScreen(date) {
   const plan = planOn(date);
-  const list = requestsOn(date);
+  // Waiting patients first (as time 0), then by appointment time
+  const time = r => plan[r.id] ? plan[r.id].start : 0;
+  const list = [...requestsOn(date)].sort((a, b) => time(a) - time(b) || a.priority - b.priority);
   return `<div class="head"><div><h1>Patients</h1><p>${niceDate(date)}</p></div>${dayBar(date)}</div>
     <div class="columns form-first">
       <section><h2>Add a patient</h2>${requestForm(true)}</section>
@@ -147,22 +149,22 @@ function patientsScreen(date) {
         ${list.map(r => `<tr><td><b>${safe(r.name)}</b><small>${serviceName(r.serviceId)}</small></td><td>${pill(r.priority)}</td>
           <td data-label="Available">${clock(r.from)} to ${clock(r.to)}</td>
           <td data-label="Appointment">${plan[r.id] ? slotText(plan[r.id]) : `<span class="missed">Waiting list</span>`}</td>
-          <td><button onclick="cancelFromStaff(${r.id})" aria-label="Cancel ${safe(r.name)}">Cancel</button></td></tr>`).join("")}</tbody></table>`
+          <td><button class="quiet" onclick="cancelFromStaff(${r.id})" aria-label="Cancel ${safe(r.name)}">Cancel</button></td></tr>`).join("")}</tbody></table>`
           : `<p class="hint">No requests yet. Add the first patient with the form.</p>`}
       </section></div>`;
 }
 
 function requestForm(isStaff) {
-  return `<form id="requestForm" onsubmit="submitRequest(event)" novalidate>
+  return `<form id="requestForm" class="${isStaff ? "staff" : ""}" onsubmit="submitRequest(event)" novalidate>
     <label class="full">Patient name<input name="name" maxlength="40" autocomplete="off" value="${isStaff ? "" : safe(currentUser().name)}"></label>
     ${isStaff
       ? `<label class="full">Priority<select name="priority"><option value="3">Routine</option><option value="2">High</option><option value="1">Urgent</option></select></label>`
       : `<label>Date<input type="date" name="date" min="${dayText(1)}" max="${dayText(30)}" value="${dayText(1)}"></label>
          <label>Age<input type="number" name="age" min="0" max="120" inputmode="numeric"></label>`}
     <label class="full">Service<select name="service">${serviceOptions()}</select></label>
+    <label class="full">Doctor<select name="doctor"><option value="">Any doctor</option>${doctorOptions()}</select></label>
     <label>Available from<select name="from">${timeOptions(DAY_START, DAY_END - 15, 30, DAY_START)}</select></label>
     <label>Finished by<select name="to">${timeOptions(DAY_START + 30, DAY_END, 30, 720)}</select></label>
-    <label class="full">Doctor<select name="doctor"><option value="">Any doctor</option>${doctorOptions()}</select></label>
     <p class="error" role="alert"></p>
     <button class="main">${isStaff ? "Add patient" : "Request appointment"}</button></form>`;
 }
