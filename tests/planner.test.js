@@ -154,3 +154,11 @@ test("a routine booking never moves anyone", () => {
     for (const id in current) assert.deepStrictEqual(plan[id], current[id]);
   }
 });
+
+test("a patient who goes to the waiting list is not listed as a change", () => {
+  const p = problem([patient(1, { to: 570 }), patient(2, { to: 570 })],
+    { doctors: [app.DOCTORS[0]], current: { 1: { doctorId: 1, start: 540 } } });
+  const decision = app.decide(p, false);
+  assert.strictEqual(decision.plan[2], undefined);
+  assert.deepStrictEqual(decision.changes, []);
+});

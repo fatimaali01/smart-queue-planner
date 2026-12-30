@@ -20,11 +20,12 @@ AI wrote most of the first version of the code, tests and documents from our ins
 | A* took minutes when it had to place a full day | Timing it on sample days | Place 4 patients at a time and limit the states |
 | Some sample patients were only free during lunch, so no plan could help them | A patient stuck on the waiting list on the Schedule screen | Such samples are skipped, and the form refuses impossible times |
 | One urgent booking could move many confirmed patients | Fatima, while testing the app | `makeRoom` with a fixed limit, and two new tests |
+| The app crashed when a new patient went to the waiting list | Testing from an empty day | `listChanges` skips patients who had no slot before and after, plus a new test |
 | The waiting list did not say why someone was waiting | Testing a doctor absence | Each patient now shows a reason |
 
 ## How the code was checked
 
-- 16 automatic tests, including one that compares A* with trying every combination
+- 17 automatic tests, including one that compares A* with trying every combination
 - `findViolations` checks finished plans separately from the planners
 - Login, booking, undo, absence and export tried in the browser at phone, tablet and desktop sizes
 

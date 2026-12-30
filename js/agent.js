@@ -67,7 +67,7 @@ function listChanges(plan, problem) {
   const changes = [];
   for (const r of problem.requests) {
     const old = problem.current[r.id], now = plan[r.id];
-    if (sameSlot(old, now)) continue;
+    if (sameSlot(old, now) || (!old && !now)) continue; // nothing new for this patient
     changes.push({ id: r.id, name: r.name, old: old || null, now: now || null });
   }
   return changes;
