@@ -69,20 +69,28 @@ section { background: #fff; border: 1px solid var(--line); border-radius: 12px; 
 .blank { text-align: center; padding: 60px 20px; }
 .blank p { margin: 6px 0 18px; }
 
-.numbers { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--soft); border-radius: 12px; }
-.numbers div { padding: 14px 18px; }
+.numbers { display: grid; grid-template-columns: repeat(4, auto); background: var(--soft); border-radius: 12px; }
+.numbers div { padding: 8px 18px; }
 .numbers div + div { border-left: 1px solid #c3d5e8; }
-.numbers b { display: block; font-size: 28px; line-height: 1.2; color: var(--main); }
+.numbers b { font-size: 20px; margin-right: 3px; color: var(--main); }
 .numbers .warn b { color: var(--error); }
+
+/* Schedule: appointments on the left, lists on the right */
+.day { grid-template-rows: auto 1fr; }
+.day .schedule { grid-column: 1; grid-row: 1 / span 2; }
+.day .todo, .day .decisions { grid-column: 2; }
 
 /* Schedule grid */
 .grid { display: grid; grid-template-columns: 46px repeat(3, minmax(0, 1fr)); gap: 8px; }
 .grid h3 { height: 30px; }
 .hours { position: relative; margin-top: 30px; font-size: 13px; color: var(--grey); }
 .hours span { position: absolute; transform: translateY(-3px); }
-.lane { position: relative; background: repeating-linear-gradient(#e0e8f1 0 1px, #fafcfe 1px 104px); border-radius: 6px; overflow: hidden; }
+.lane { position: relative; background: repeating-linear-gradient(#e0e8f1 0 1px, #fafcfe 1px 88px); border-radius: 6px; overflow: hidden; }
 .closed { position: absolute; inset-inline: 0; background: #e5ebf2; color: var(--grey); font-size: 13px; padding: 4px 10px; }
-.visit { position: absolute; inset-inline: 3px; border-radius: 6px; padding: 1px 8px; font-size: 13px; line-height: 22px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.visit { position: absolute; inset-inline: 3px; border-radius: 6px; padding: 1px 8px; font-size: 13px; line-height: 19px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.visit span { display: block; overflow: hidden; text-overflow: ellipsis; }
+.visit.short { padding-block: 0; }
+.visit.short span { display: inline; }
 .daylist { display: none; }
 
 .people, .log { list-style: none; padding: 0; }
@@ -127,6 +135,7 @@ dd { font-weight: 600; }
 
 @media (max-width: 1080px) {
   .columns, .columns.form-first { grid-template-columns: minmax(0, 1fr); }
+  .day .todo, .day .schedule, .day .decisions { grid-column: 1; grid-row: auto; }
 }
 @media (max-width: 760px) {
   .login { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }

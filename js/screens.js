@@ -61,13 +61,13 @@ function scheduleScreen(date) {
       <div><b>${Math.round(n.wait)}<small> min</small></b> average wait</div>
       <div><b>${roomCount()}</b> room${roomCount() > 1 ? "s" : ""} for ${DOCTORS.length} doctors</div>
     </div>
-    ${waiting.length || noticesOn(date).length ? `<div class="halves">${waitingList(waiting, plan, problem)}${informList(date)}</div>` : ""}
-    <div class="columns">
+    <div class="columns day">
+      ${waiting.length || noticesOn(date).length ? `<div class="todo">${waitingList(waiting, plan, problem)}${informList(date)}</div>` : ""}
       <section class="schedule">
         <div class="title"><h2>Appointments</h2><span>${pill(1)} ${pill(2)} ${pill(3)}</span></div>
         ${dayGrid(problem, plan)}${dayList(problem, plan)}
       </section>
-      <section><h2>Agent decisions</h2><ol class="log">${log.slice(0, 5).map(logItem).join("")}</ol></section>
+      <section class="decisions"><h2>Agent decisions</h2><ol class="log">${log.slice(0, 5).map(logItem).join("")}</ol></section>
     </div>`;
 }
 
@@ -103,7 +103,7 @@ function movedTag(r) {
   return r.notice.old ? " <i>Moved</i>" : " <i>New</i>";
 }
 
-const ROW = 26; // height of 15 minutes in pixels
+const ROW = 22; // height of 15 minutes in pixels, .lane in style.css draws a line every 4 rows
 
 function dayGrid(problem, plan) {
   const top = t => (t - DAY_START) / STEP * ROW;
@@ -118,7 +118,7 @@ function dayGrid(problem, plan) {
     for (const r of problem.requests) {
       const slot = plan[r.id];
       if (!slot || slot.doctorId !== d.id) continue;
-      html += `<div class="visit ${PRIORITY_NAMES[r.priority].toLowerCase()}" style="top:${top(slot.start) + 1}px;height:${r.minutes / STEP * ROW - 2}px"
+      html += `<div class="visit ${PRIORITY_NAMES[r.priority].toLowerCase()} ${r.minutes > 15 ? "" : "short"}" style="top:${top(slot.start) + 1}px;height:${r.minutes / STEP * ROW - 2}px"
         title="${safe(r.name)}, ${serviceName(r.serviceId)}, ${clock(slot.start)} to ${clock(slot.start + r.minutes)}">
         <b>${safe(r.name)}</b>${movedTag(r)} <span>${clock(slot.start)}${r.minutes > 15 ? ", " + serviceName(r.serviceId) : ""}</span></div>`;
     }
