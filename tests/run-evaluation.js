@@ -1,0 +1,37 @@
+// Runs all experiments and writes docs/RESULTS.md
+// Run with: node tests/run-evaluation.js
+const fs = require("fs");
+const path = require("path");
+const app = require("./load.js");
+
+const DAYS = 40;
+const f = n => n.toFixed(1);
+const lines = ["# Evaluation results", "",
+  `Made by \`node tests/run-evaluation.js\`. Every row is the average of ${DAYS} synthetic days (seeds 1 to ${DAYS}).`,
+  "Lower is better everywhere. FCFS means first come, first served.", ""];
+
+function table(rows, firstTitle, firstText) {
+  lines.push(`| ${firstTitle} | Method | Missed | Urgent missed | Average wait (min) | Appointments changed | Cost |`,
+    "|---|---|---|---|---|---|---|");
+  for (const row of rows) {
+    for (const [name, n] of [["FCFS", row.fcfs], ["Our agent", row.agent]]) {
+      lines.push(`| ${firstText(row)} | ${name} | ${f(n.missed)} | ${f(n.urgentMissed)} | ${f(n.wait)} | ${f(n.changed)} | ${Math.round(n.cost)} |`);
+    }
+  }
+  lines.push("");
+}
+
+lines.push("## 1. Planning a new day", "");
+table([12, 20, 28].map(n => app.compareNewDays(n, DAYS)), "Patients", r => r.patients);
+
+lines.push("## 2. Changing a planned day (20 patients)", "", "Both methods start from the same plan.", "");
+table([app.compareChanges("cancel", 20, DAYS), app.compareChanges("absent", 20, DAYS)], "Event",
+  r => r.event === "cancel" ? "3 cancellations" : "Doctor absent 9:00 to 13:00");
+
+lines.push("## 3. Search effort", "",
+  "Backtracking rows: find slots for about 20 patients, limit 5000. Last two rows: place 3 patients, limit 1000.", "",
+  "| Search | Average nodes | Finished within limit |", "|---|---|---|");
+for (const row of app.compareSearch(DAYS)) lines.push(`| ${row.name} | ${f(row.nodes)} | ${row.solved} of ${row.days} |`);
+
+fs.writeFileSync(path.join(__dirname, "../docs/RESULTS.md"), lines.join("\n") + "\n");
+console.log(lines.join("\n"));
