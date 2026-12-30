@@ -45,14 +45,12 @@ function scheduleScreen(date) {
   if (problem.requests.length === 0) {
     return `<div class="head"><div><h1>Schedule</h1><p>${niceDate(date)}</p></div>${dayBar(date)}</div>
       <section class="blank"><h2>No requests for this day</h2>
-      <p>Add a patient, or load invented patients to try the planner.</p>
-      <button class="main" onclick="show('patients')">Add a patient</button>
-      <button onclick="sampleDay()">Load sample day</button></section>`;
+      <p>Add the first patient and the agent will find a slot.</p>
+      <button class="main" onclick="show('patients')">Add a patient</button></section>`;
   }
 
   return `<div class="head"><div><h1>Schedule</h1><p>${niceDate(date)}</p></div>
-      ${dayBar(date, `<button onclick="previewReplan()">Re-plan day</button><button onclick="exportDay()">Export calendar</button>`)}</div>
-    <div id="preview"></div>
+      ${dayBar(date, `<button onclick="exportDay()">Export calendar</button>`)}</div>
     <div class="numbers">
       <div><b>${n.booked}</b> booked</div>
       <div class="${n.missed ? "warn" : ""}"><b>${n.missed}</b> on waiting list</div>
@@ -136,7 +134,7 @@ function patientsScreen(date) {
     <div class="columns form-first">
       <section><h2>Add a patient</h2>${requestForm(true)}</section>
       <section><div class="title"><h2>Requests (${list.length})</h2>
-        ${list.length ? `<button onclick="askClearDay()">Clear day</button>` : `<button onclick="sampleDay()">Load sample day</button>`}</div>
+        ${list.length ? `<button onclick="askClearDay()">Clear day</button>` : ""}</div>
         ${list.length ? `<table class="cards"><thead><tr><th>Patient</th><th>Priority</th><th>Available</th><th>Appointment</th><th></th></tr></thead><tbody>
         ${list.map(r => `<tr><td><b>${safe(r.name)}</b><small>${serviceName(r.serviceId)}</small></td><td>${pill(r.priority)}</td>
           <td data-label="Available">${clock(r.from)} to ${clock(r.to)}</td>
@@ -219,28 +217,6 @@ function informList(date) {
 function noticeText(notice) {
   const time = slot => slot ? slotText(slot) : "waiting list";
   return `${time(notice.old)} &rarr; <b>${time(notice.now)}</b>`;
-}
-
-// ---------- STAFF: COMPARE ----------
-function compareTable(rows) {
-  const row = (label, name, n) => `<tr><td>${label}</td><td>${name}</td><td>${n.missed.toFixed(1)}</td><td>${n.urgentMissed.toFixed(1)}</td>
-    <td>${n.wait.toFixed(1)} min</td><td>${n.changed.toFixed(1)}</td><td>${Math.round(n.cost)}</td></tr>`;
-  return `<div class="scroll"><table><thead><tr><th></th><th>Method</th><th>Missed</th><th>Urgent missed</th><th>Average wait</th><th>Changed</th><th>Cost</th></tr></thead>
-    <tbody>${rows.map(r => row(r.label, "First come, first served", r.fcfs) + row("", "<b>Our agent</b>", r.agent)).join("")}</tbody></table></div>`;
-}
-
-function compareScreen(date) {
-  const problem = { ...buildProblem(date), current: {} };
-  let today = `<p class="hint">There are no requests on this day. Load a sample day from the Schedule screen.</p>`;
-  if (problem.requests.length) {
-    today = compareTable([{ label: `${problem.requests.length} patients`,
-      fcfs: measure(firstComeFirstServed(problem), problem), agent: measure(decide(problem).plan, problem) }]);
-  }
-  return `<div class="head"><div><h1>Compare</h1><p>Our agent against first come, first served. Lower is better.</p></div>${dayBar(date)}</div>
-    <section><h2>${niceDate(date)}</h2><p class="hint">Both methods plan the same requests from an empty schedule.</p>${today}</section>
-    <section><div class="title"><h2>Experiment on random days</h2><button class="main" onclick="runExperiment()">Run experiment</button></div>
-      <p class="hint">Plans 20 invented days with each method, then repeats with cancellations and an absent doctor.</p>
-      <div id="experiment" aria-live="polite"></div></section>`;
 }
 
 // ---------- ABOUT ----------

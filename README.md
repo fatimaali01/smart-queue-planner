@@ -6,7 +6,7 @@ Complex Computing Problem, option **C04**. Introduction to Artificial Intelligen
 
 Many clinics serve patients in the order they book. A flexible patient can take the only time an urgent patient could come, and when a doctor is absent the whole day has to be planned again by hand.
 
-This web app plans a clinic day with time windows, priorities, doctor hours and limited rooms. When something changes, an agent repairs the plan while respecting confirmed appointments. For bigger changes it compares two plans, and staff choose.
+This web app plans a clinic day with time windows, priorities, doctor hours and limited rooms. When something changes, an agent repairs the plan while respecting confirmed appointments. When a doctor is absent it compares two plans, and staff choose.
 
 ## Features
 
@@ -16,12 +16,11 @@ This web app plans a clinic day with time windows, priorities, doctor hours and 
 - Fair changes: one booking can move at most 2 less urgent patients, and nobody loses their slot
 - A before and after table for every change
 - Patients see when their time changed, and staff get a list of patients to inform
-- Doctor absences and re-planning: compare two plans and choose one
+- Doctor absences: see two possible plans and choose one
 - Undo for the last staff change
 - Waiting patients are offered a free slot with another doctor
 - All open tabs of the same browser update at once
 - Calendar export (`.ics`) for one appointment or the whole day
-- Comparison with first come, first served, with an experiment you can run live
 - Works on phones, tablets and computers
 
 ## Run it
@@ -39,7 +38,7 @@ If your browser blocks local files, run a small server in this folder and open h
 | Staff | staff@clinic.test | staff1234 |
 | Patient | patient@clinic.test | patient1234 |
 
-These are created the first time the app opens. There are no patients yet, so add your own or press **Load sample day**. To start again, delete the `smartqueue` entry from the browser's local storage.
+These are created the first time the app opens. There are no patients yet, so add your own. To start again, delete the `smartqueue` entry from the browser's local storage.
 
 ## Tests and evaluation
 
@@ -67,7 +66,7 @@ HTML, CSS and JavaScript without frameworks. Data is kept in the browser's `loca
     index.html      the page
     css/            styling
     js/             planner, database, login and screens
-    tests/          tests and evaluation script
+    tests/          tests, baseline and evaluation script
     docs/           specification, architecture, results
     samples/        one example input and output
     prototype/      our first version

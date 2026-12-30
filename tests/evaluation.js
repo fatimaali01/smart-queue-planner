@@ -1,5 +1,52 @@
 // Experiments that compare our agent with the baselines.
-// Used by the Compare screen and by tests/run-evaluation.js.
+// Used by run-evaluation.js and planner.test.js. Not part of the app.
+
+const SAMPLE_NAMES = ["Ayesha", "Bilal", "Sana", "Usman", "Zainab", "Hassan", "Mariam", "Ali",
+  "Iqra", "Hamza", "Noor", "Saad", "Laiba", "Danish", "Hira", "Omar", "Rabia", "Taha", "Anum",
+  "Fahad", "Mehwish", "Junaid", "Kiran", "Waleed", "Sidra", "Imran", "Amna", "Rehan", "Nida", "Kashif"];
+
+// Random numbers that repeat for the same seed, so results can be reproduced.
+function makeRandom(seed) {
+  let value = seed * 7919 + 17;
+  return function () {
+    value = (value * 16807) % 2147483647;
+    return value / 2147483647;
+  };
+}
+
+function pick(list, random) {
+  return list[Math.floor(random() * list.length)];
+}
+
+// Makes a list of invented requests. No real patient data is used.
+function sampleRequests(count, seed) {
+  const random = makeRandom(seed);
+  const requests = [];
+  while (requests.length < count) {
+    const i = requests.length;
+    const service = pick([SERVICES[0], SERVICES[0], SERVICES[1], SERVICES[2], SERVICES[3]], random);
+    const priority = pick([1, 1, 2, 2, 2, 3, 3, 3, 3, 3], random);
+    // Urgent patients have short windows, routine patients are flexible.
+    const length = pick({ 1: [60, 90, 120], 2: [90, 120, 180], 3: [180, 240, 420] }[priority], random);
+    const starts = (DAY_END - DAY_START - length) / 30 + 1;
+    const from = DAY_START + Math.floor(random() * starts) * 30;
+    const able = DOCTORS.filter(d => d.services.includes(service.id));
+    const request = {
+      id: i + 1,
+      name: SAMPLE_NAMES[i % SAMPLE_NAMES.length],
+      serviceId: service.id,
+      minutes: service.minutes,
+      priority,
+      from,
+      to: from + length,
+      doctorId: random() < 0.2 ? pick(able, random).id : null,
+      arrival: i + 1
+    };
+    // Skip requests nobody could ever meet, for example only during lunch.
+    if (getDomain(request, { doctors: DOCTORS }).length > 0) requests.push(request);
+  }
+  return requests;
+}
 
 function sampleProblem(count, seed) {
   return { doctors: DOCTORS, requests: sampleRequests(count, seed), rooms: ROOMS, current: {} };
@@ -15,7 +62,25 @@ function summarise(list) {
   return result;
 }
 
-// Experiment 1: plan an empty day.
+// Experiment 1: patients book one by one, like in the app.
+// "changed" counts every time a confirmed appointment moved during the day.
+function compareBookings(patients, days) {
+  const fcfs = [], agent = [];
+  for (let seed = 1; seed <= days; seed++) {
+    const all = sampleProblem(patients, seed);
+    fcfs.push(measure(firstComeFirstServed(all), all));
+    let plan = {}, moves = 0;
+    for (let i = 1; i <= patients; i++) {
+      const problem = { ...all, requests: all.requests.slice(0, i), current: plan };
+      plan = decide(problem, false).plan;
+      moves += measure(plan, problem).changed;
+    }
+    agent.push({ ...measure(plan, all), changed: moves });
+  }
+  return { patients, days, fcfs: summarise(fcfs), agent: summarise(agent) };
+}
+
+// Experiment 2: plan an empty day at once with all patients known.
 function compareNewDays(patients, days) {
   const fcfs = [], agent = [];
   for (let seed = 1; seed <= days; seed++) {
@@ -26,7 +91,7 @@ function compareNewDays(patients, days) {
   return { patients, days, fcfs: summarise(fcfs), agent: summarise(agent) };
 }
 
-// Experiment 2: change a planned day. Both methods start from the same plan.
+// Experiment 3: change a planned day. Both methods start from the same plan.
 // event is "urgent" (one urgent patient books), "cancel" (3 patients cancel)
 // or "absent" (Dr. Raza leaves until 13:00).
 function compareChanges(event, patients, days) {
@@ -51,7 +116,7 @@ function compareChanges(event, patients, days) {
   return { event, patients, days, fcfs: summarise(fcfs), agent: summarise(agent) };
 }
 
-// Experiment 3: how much work does each search do?
+// Experiment 4: how much work does each search do?
 function compareSearch(days) {
   const LIMIT = 5000;
   const methods = {

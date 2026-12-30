@@ -98,8 +98,6 @@ summary { cursor: pointer; color: var(--main); font-weight: 600; }
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: 10px 8px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: middle; }
 th { font-size: 14px; color: var(--grey); }
-.scroll { overflow-x: auto; margin-top: 10px; }
-.scroll table { min-width: 640px; }
 .about th { width: 110px; vertical-align: top; color: var(--main); }
 .about td { vertical-align: top; }
 

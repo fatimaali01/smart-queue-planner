@@ -31,7 +31,7 @@ One point is one minute of waiting for a routine patient. Missing a patient alwa
 
 ### 8. Fairness: a booking may not re-plan the day
 **Why:** at first one urgent booking could move many confirmed patients. When we tested the app this felt unfair. Now one change moves at most 2 patients, only less urgent ones, and nobody loses their slot.
-**Trade-off:** an urgent patient may go on the waiting list when moving more people would have helped. Staff can then press Re-plan day, see who would be affected and decide. After cancellations the average wait also improves less than before, because nobody is moved just to save time.
+**Trade-off:** an urgent patient may go on the waiting list when moving more people would have helped. After cancellations the average wait also improves less than before, because nobody is moved just to save time.
 
 ### 9. Staff choose for big changes
 An absence can move many people, so staff see both plans and choose. Bookings and cancellations apply at once and can be undone.
@@ -44,5 +44,9 @@ A moved patient sees the old and new time in their account, and staff get a list
 **Why:** a patient waited for one doctor while another was free at the same time, and the screen did not say so. Now staff and the patient see a button for that slot.
 **Trade-off:** somebody has to press it. Booking another doctor automatically would ignore what the patient asked for.
 
-### 12. The baseline keeps existing slots
+### 12. Fewer screens
+**Why:** we removed the Re-plan day button, the Compare screen and the sample day because they made the app harder to follow. The baseline comparison is now only in `tests/`.
+**Trade-off:** without re-planning, booking one by one misses more patients than planning the whole day at once (sections 1 and 2 of `docs/RESULTS.md`).
+
+### 13. The baseline keeps existing slots
 First come, first served could restart from zero after each change, but that would make it look worse than it is. Ours only places people who lost their slot.

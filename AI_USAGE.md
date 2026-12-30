@@ -13,6 +13,7 @@ AI wrote most of the first version of the code, tests and documents from our ins
 | "I don't think it's fair to move all the slots with one urgency, and that toast shows a long detail that is hard to remember." | Limit of 2 moves per change, and a before and after table instead of the pop-up |
 | "Patients would already have confirmation, so we have to update them as well." | Notice for the patient and a list of patients to inform |
 | "Waiting list is not cleared instantly. Make sure data reflects instantly." | Offer of another free doctor, waiting list moved to the top, and live updates between tabs |
+| "Remove re-plan day and compare, they are making things complicated." | Both removed from the app, together with the sample day |
 
 ## Problems found and corrected
 
@@ -22,6 +23,7 @@ AI wrote most of the first version of the code, tests and documents from our ins
 | Some sample patients were only free during lunch, so no plan could help them | A patient stuck on the waiting list on the Schedule screen | Such samples are skipped, and the form refuses impossible times |
 | One urgent booking could move many confirmed patients | Fatima, while testing the app | `makeRoom` with a fixed limit, and two new tests |
 | The app crashed when a new patient went to the waiting list | Testing from an empty day | `listChanges` skips patients who had no slot before and after, plus a new test |
+| The results only showed planning a whole day at once, but the app books one by one | Checking the results after removing re-planning | New experiment for one by one booking |
 | The waiting list did not say why someone was waiting | Testing a doctor absence | Each patient now shows a reason |
 
 ## How the code was checked

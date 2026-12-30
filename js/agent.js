@@ -6,9 +6,8 @@
 // Sensors:     new bookings, cancellations, doctor absences
 //
 // For a booking or a cancellation it only repairs the plan, so confirmed
-// patients are respected. For bigger events (an absent doctor, a new day, or
-// when staff ask for it) it also plans the whole day, compares the cost of the
-// two plans and recommends one.
+// patients are respected. When a doctor is absent it also plans the whole
+// day, compares the cost of the two plans and recommends one.
 
 function decide(problem, canReplanDay = true) {
   const repairStats = { nodes: 0 };

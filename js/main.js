@@ -1,12 +1,12 @@
 // Handles clicks and forms, then draws the right screen again.
 
 const MENU = {
-  staff: [["schedule", "Schedule"], ["patients", "Patients"], ["doctors", "Doctors"], ["compare", "Compare"], ["about", "How it works"]],
+  staff: [["schedule", "Schedule"], ["patients", "Patients"], ["doctors", "Doctors"], ["about", "How it works"]],
   patient: [["my", "Appointments"], ["about", "How it works"]]
 };
 const SCREENS = {
   schedule: () => scheduleScreen(day), patients: () => patientsScreen(day), doctors: () => doctorsScreen(day),
-  compare: () => compareScreen(day), about: aboutScreen, my: myScreen
+  about: aboutScreen, my: myScreen
 };
 
 const get = id => document.getElementById(id);
@@ -191,13 +191,6 @@ function cancelFromPatient(id) {
   showCard({ title: "Your appointment is cancelled" });
 }
 
-function sampleDay() {
-  rememberForUndo();
-  const decision = loadSampleDay(day, 20, Math.floor(Math.random() * 1000) + 1);
-  const n = decision.numbers || measure(decision.plan, buildProblem(day));
-  showCard({ title: "Sample day loaded", text: `${n.booked} patients booked, ${n.missed} on the waiting list.`, canUndo: true });
-}
-
 function askClearDay() {
   if (!confirm(`Remove every request on ${niceDate(day)}?`)) return;
   rememberForUndo();
@@ -218,19 +211,12 @@ function previewAbsence(event) {
   get("preview").innerHTML = previewHtml(pending.decision);
 }
 
-// Staff can always ask for a better plan of the whole day, but must approve it.
-function previewReplan() {
-  pending = { decision: decide(buildProblem(day)), absence: null };
-  get("preview").innerHTML = `<section>${previewHtml(pending.decision)}</section>`;
-}
-
 function usePlan(index) {
   const { decision, absence } = pending;
   const option = decision.options[index];
   const reason = option.name === decision.chosen ? decision.reason : `Staff chose "${option.name}" instead of the recommended plan.`;
   rememberForUndo();
-  if (absence) addAbsence(absence, option, reason);
-  else savePlan(day, "Staff re-planned the day", option, reason);
+  addAbsence(absence, option, reason);
   screen = "schedule";
   showCard({ title: "New plan saved", ...othersChanged(option, null), canUndo: true });
 }
@@ -262,25 +248,6 @@ function exportOne(id) {
 
 function exportDay() {
   download(`clinic-${day}.ics`, makeCalendar(requestsOn(day).filter(r => planOn(day)[r.id]).map(toEvent)));
-}
-
-// ---------- EXPERIMENT ----------
-function runExperiment() {
-  get("experiment").innerHTML = "<p>Running. This takes a few seconds.</p>";
-  // Wait a moment so the browser can draw the message first.
-  setTimeout(() => {
-    const rows = [
-      { label: "New day, 20 patients", ...compareNewDays(20, 20) },
-      { label: "New day, 28 patients", ...compareNewDays(28, 20) },
-      { label: "1 urgent booking", ...compareChanges("urgent", 20, 20) },
-      { label: "3 cancellations", ...compareChanges("cancel", 20, 20) },
-      { label: "Doctor absent", ...compareChanges("absent", 20, 20) }
-    ];
-    const search = compareSearch(20);
-    get("experiment").innerHTML = compareTable(rows) + `<h3>Search effort</h3><div class="scroll"><table>
-      <thead><tr><th>Search</th><th>Average nodes</th><th>Finished within limit</th></tr></thead><tbody>
-      ${search.map(s => `<tr><td>${s.name}</td><td>${s.nodes.toFixed(1)}</td><td>${s.solved} of ${s.days}</td></tr>`).join("")}</tbody></table></div>`;
-  }, 50);
 }
 
 // ---------- OTHER TABS ----------

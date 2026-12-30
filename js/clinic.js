@@ -20,10 +20,9 @@ function buildProblem(date, extraAbsence) {
   return { doctors, requests: requestsOn(date), rooms: ROOMS, current: planOn(date) };
 }
 
-// Bookings and cancellations use the careful repair. Only a new day may be
-// planned from the start without asking staff.
-function replan(date, title, canReplanDay = false) {
-  const decision = decide(buildProblem(date), canReplanDay);
+// Used for bookings, cancellations and returning doctors: the careful repair.
+function replan(date, title) {
+  const decision = decide(buildProblem(date), false);
   savePlan(date, title, decision, decision.reason);
   return decision;
 }
@@ -121,14 +120,6 @@ function removeAbsence(id) {
   db.absences = db.absences.filter(a => a.id !== id);
   const doctor = DOCTORS.find(d => d.id === absence.doctorId);
   return replan(absence.date, `${doctor.name} is available again`);
-}
-
-function loadSampleDay(date, count, seed) {
-  for (const r of sampleRequests(count, seed)) {
-    const id = newId();
-    db.requests.push({ ...r, id, arrival: id, date, userId: null, reason: "Sample patient" });
-  }
-  return replan(date, `Sample day loaded with ${count} patients`, true);
 }
 
 function clearDay(date) {

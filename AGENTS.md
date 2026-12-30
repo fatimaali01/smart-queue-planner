@@ -4,8 +4,9 @@ Clinic appointment planner for a university AI course. Students must be able to 
 
 ## Structure
 
-- Planner: `data.js`, `constraints.js`, `cost.js`, `fcfs.js`, `csp.js`, `astar.js`, `agent.js`, `evaluation.js`
+- Planner: `data.js`, `constraints.js`, `cost.js`, `csp.js`, `astar.js`, `agent.js`
 - App: `storage.js`, `auth.js`, `clinic.js`, `screens.js`, `main.js`, `calendar.js`
+- Baseline and experiments, not part of the app: `tests/fcfs.js`, `tests/evaluation.js`
 - Files share global functions. Script order in `index.html` matters.
 
 ## Rules

@@ -16,7 +16,6 @@ Each one is a separate piece of work for its own branch and pull request.
 - [ ] Search and priority filter on the Patients screen
 - [ ] Let staff edit a request instead of cancelling and adding it again
 - [ ] No-show button, with a no-show count in the numbers
-- [ ] Waiting time chart on the Compare screen
 - [ ] Print layout for the daily schedule
 - [ ] Least constraining value ordering in the CSP, compared with the current order
 - [ ] Tests for `clinic.js` and `auth.js`

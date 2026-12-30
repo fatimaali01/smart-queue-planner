@@ -18,7 +18,7 @@ If a waiting patient asked for one doctor and another doctor is free, `otherDoct
 
 When one tab saves, the browser sends a `storage` event to the other tabs. They load the new data and draw their screen again.
 
-## A doctor is absent, or staff press Re-plan day
+## A doctor is absent
 
 Here `decide` also calls `planWholeDay`, which solves the CSP again from urgent to routine. `measure` calculates the cost of both plans and the cheaper one is recommended.
 

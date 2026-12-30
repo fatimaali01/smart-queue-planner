@@ -3,7 +3,20 @@
 Made by `node tests/run-evaluation.js`. Every row is the average of 40 synthetic days (seeds 1 to 40).
 Lower is better everywhere. FCFS means first come, first served.
 
-## 1. Planning a new day
+## 1. Patients book one by one (how the app works)
+
+| Patients | Method | Missed | Urgent missed | Average wait (min) | Appointments changed | Cost |
+|---|---|---|---|---|---|---|
+| 12 | FCFS | 0.2 | 0.1 | 14.5 | 0.0 | 1038 |
+| 12 | Our agent | 0.1 | 0.0 | 15.8 | 0.2 | 340 |
+| 20 | FCFS | 1.7 | 0.8 | 28.2 | 0.0 | 5884 |
+| 20 | Our agent | 0.7 | 0.1 | 34.2 | 1.3 | 1979 |
+| 28 | FCFS | 4.8 | 1.4 | 43.3 | 0.0 | 13089 |
+| 28 | Our agent | 3.5 | 0.5 | 52.2 | 2.5 | 7339 |
+
+## 2. Planning a whole day at once
+
+All patients are known before planning starts. The app only plans a whole day when a doctor is absent.
 
 | Patients | Method | Missed | Urgent missed | Average wait (min) | Appointments changed | Cost |
 |---|---|---|---|---|---|---|
@@ -14,7 +27,7 @@ Lower is better everywhere. FCFS means first come, first served.
 | 28 | FCFS | 4.8 | 1.4 | 43.3 | 0.0 | 13089 |
 | 28 | Our agent | 2.3 | 0.0 | 63.2 | 0.0 | 4052 |
 
-## 2. Changing a planned day (20 patients)
+## 3. Changing a planned day (20 patients)
 
 Both methods start from the same plan.
 
@@ -27,7 +40,7 @@ Both methods start from the same plan.
 | Doctor absent 9:00 to 13:00 | FCFS | 2.2 | 0.5 | 61.0 | 4.4 | 6744 |
 | Doctor absent 9:00 to 13:00 | Our agent | 0.9 | 0.3 | 66.0 | 9.6 | 4182 |
 
-## 3. Search effort
+## 4. Search effort
 
 Backtracking rows: find slots for about 20 patients, limit 5000. Last two rows: place 3 patients, limit 1000.
 
