@@ -12,7 +12,7 @@
 
 ### 3. Two planners and an agent that chooses
 **Why:** A* repair changes few appointments but cannot move others to make space. The CSP can, but changes more. Neither is always best.
-**Trade-off:** two algorithms run for every change. It still takes a fraction of a second.
+**Trade-off:** more code than a single method.
 
 ### 4. MRV and forward checking
 **Why:** see "Search effort" in `docs/RESULTS.md`. Plain backtracking often reaches the limit, with both ideas it rarely does.
@@ -29,8 +29,16 @@
 ### 7. Cost numbers
 One point is one minute of waiting for a routine patient. Missing a patient always costs more than the longest wait, so a late slot is always better than none. We chose the numbers ourselves. A real clinic should set them with its doctors.
 
-### 8. Approval for absences
-An absence can move many people, so staff see the plan first. Bookings and cancellations apply at once and can be undone.
+### 8. Fairness: a booking may not re-plan the day
+**Why:** at first one urgent booking could move many confirmed patients. When we tested the app this felt unfair. Now one change moves at most 2 patients, only less urgent ones, and nobody loses their slot.
+**Trade-off:** an urgent patient may go on the waiting list when moving more people would have helped. Staff can then press Re-plan day, see who would be affected and decide. After cancellations the average wait also improves less than before, because nobody is moved just to save time.
 
-### 9. The baseline keeps existing slots
+### 9. Staff choose for big changes
+An absence can move many people, so staff see both plans and choose. Bookings and cancellations apply at once and can be undone.
+
+### 10. Telling patients
+A moved patient sees the old and new time in their account, and staff get a list to call. If a time changes twice before the patient is told, the notice still shows the time they know.
+**Trade-off:** no SMS or email, because that needs a server.
+
+### 11. The baseline keeps existing slots
 First come, first served could restart from zero after each change, but that would make it look worse than it is. Ours only places people who lost their slot.

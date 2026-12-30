@@ -24,8 +24,8 @@ The planner files do not use the page or the database. That is why the same code
 | Topic | Role | Where | Evidence |
 |---|---|---|---|
 | Constraint satisfaction | Plans the whole day with backtracking, MRV and forward checking | `js/csp.js`, `js/constraints.js` | Test "backtracking solves a case where first come first served fails"; search effort in RESULTS |
-| Informed search | A* places patients who have no slot without moving anyone else | `js/astar.js` | Test "A* finds the same cost as trying every combination"; A* against uniform-cost search in RESULTS |
-| Agents / PEAS | Utility-based agent that compares two plans | `js/agent.js`, `js/cost.js` | Test "the agent never picks the more expensive plan" |
+| Informed search | A* places patients who have no slot. If an urgent or high patient still has none, `makeRoom` uses A* to move 1 or 2 less urgent patients | `js/astar.js` | Test "A* finds the same cost as trying every combination"; A* against uniform-cost search in RESULTS |
+| Agents / PEAS | Utility-based agent. Repairs small changes, and compares two plans for big ones | `js/agent.js`, `js/cost.js` | Test "the agent never picks the more expensive plan" |
 
 ### PEAS
 

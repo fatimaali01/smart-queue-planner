@@ -14,6 +14,13 @@
 4. A doctor sees one patient at a time.
 5. At most 2 rooms are in use at once.
 
+## Fairness rules for bookings and cancellations
+
+- At most 2 confirmed patients may move for one change.
+- Only patients who are less urgent than the one being placed can move.
+- They always get another time inside their own window.
+- A patient whose time changed must be informed.
+
 ## Goals, as costs
 
 Few missed patients (urgent most of all), short waits, few changes to confirmed times.
@@ -32,5 +39,7 @@ Few missed patients (urgent most of all), short waits, few changes to confirmed 
 | An urgent patient wins the only slot | `tests/planner.test.js` |
 | A free slot goes to a waiting patient after a cancellation | `tests/planner.test.js` |
 | Nobody stays with an absent doctor | `tests/planner.test.js` |
+| One booking moves at most 2 less urgent patients and nobody loses a slot | `tests/planner.test.js` |
+| A routine booking never moves anyone | `tests/planner.test.js` |
 | A* finds the cheapest answer on small cases | `tests/planner.test.js` |
 | Fewer missed patients than first come, first served on busy days | `docs/RESULTS.md` |

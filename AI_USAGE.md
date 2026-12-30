@@ -10,6 +10,8 @@ AI wrote most of the first version of the code, tests and documents from our ins
 |---|---|
 | "I have this university project, the document is attached with all the rules, so build it." | Plan for option C04 and a first planner in Python |
 | "Don't use an advanced tech stack like Flask, as it will be difficult to defend or explain." | Python was removed and everything was rewritten in plain JavaScript |
+| "I don't think it's fair to move all the slots with one urgency, and that toast shows a long detail that is hard to remember." | Limit of 2 moves per change, and a before and after table instead of the pop-up |
+| "Patients would already have confirmation, so we have to update them as well." | Notice for the patient and a list of patients to inform |
 
 ## Problems found and corrected
 
@@ -17,11 +19,12 @@ AI wrote most of the first version of the code, tests and documents from our ins
 |---|---|---|
 | A* took minutes when it had to place a full day | Timing it on sample days | Place 4 patients at a time and limit the states |
 | Some sample patients were only free during lunch, so no plan could help them | A patient stuck on the waiting list on the Schedule screen | Such samples are skipped, and the form refuses impossible times |
+| One urgent booking could move many confirmed patients | Fatima, while testing the app | `makeRoom` with a fixed limit, and two new tests |
 | The waiting list did not say why someone was waiting | Testing a doctor absence | Each patient now shows a reason |
 
 ## How the code was checked
 
-- 14 automatic tests, including one that compares A* with trying every combination
+- 16 automatic tests, including one that compares A* with trying every combination
 - `findViolations` checks finished plans separately from the planners
 - Login, booking, undo, absence and export tried in the browser at phone, tablet and desktop sizes
 

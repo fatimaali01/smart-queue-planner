@@ -6,28 +6,29 @@
 2. **Priority.** Staff choose it. For patients, `priorityFor` in `clinic.js` applies the rules: 65 or over, or 5 or under, is High. Everyone else is Routine. Patients cannot mark themselves Urgent.
 3. **Check.** `checkRequest` stops wrong names, dates, short windows and times when no doctor works.
 4. **Problem.** `buildProblem` collects doctors, absences, requests and the current plan.
-5. **AI.** `decide` in `agent.js` makes two plans:
-   - `repairPlan` keeps valid appointments and uses A* for patients without a slot.
-   - `planWholeDay` solves the CSP again, adding patients from urgent to routine.
-6. **Decision.** `measure` calculates the cost of both. The cheaper plan wins. On a tie the repair wins.
-7. **Save.** `replan` stores the plan and a log entry in `localStorage`.
-8. **Output.** The screen is drawn again with the result, the reason and Undo.
+5. **AI.** `decide` in `agent.js` calls `repairPlan`. It keeps every valid appointment and uses A* for patients without a slot.
+6. **Making room.** If an urgent or high patient still has no slot, `makeRoom` tries to move 1, then 2 less urgent patients.
+7. **Save.** `savePlan` stores the plan and a log entry in `localStorage`. `updateNotice` marks patients whose time changed.
+8. **Output.** A card shows who changed, with the time before and now, and Undo. It stays until staff press Done.
+9. **Inform.** Changed patients are listed under "Patients to inform" and see a notice in their own account. The notice goes away when the patient or staff confirm it.
 
 A cancellation removes the request and continues from step 4.
 
-## A doctor is absent
+## A doctor is absent, or staff press Re-plan day
+
+Here `decide` also calls `planWholeDay`, which solves the CSP again from urgent to routine. `measure` calculates the cost of both plans and the cheaper one is recommended.
 
 ```mermaid
 sequenceDiagram
   Staff->>main.js: doctor and hours
   main.js->>agent.js: decide with the absence added
   agent.js-->>Staff: both plans, costs and changes
-  Staff->>main.js: approve
-  main.js->>clinic.js: save absence and replan
+  Staff->>main.js: choose a plan
+  main.js->>clinic.js: save the chosen plan
   clinic.js->>localStorage: new plan
 ```
 
-Nothing is saved before approval.
+Nothing is saved before staff choose.
 
 ## Data
 

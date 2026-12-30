@@ -6,14 +6,17 @@ Complex Computing Problem, option **C04**. Introduction to Artificial Intelligen
 
 Many clinics serve patients in the order they book. A flexible patient can take the only time an urgent patient could come, and when a doctor is absent the whole day has to be planned again by hand.
 
-This web app plans a clinic day with time windows, priorities, doctor hours and limited rooms. When something changes, an agent makes two new plans, compares their cost and explains which one it chose.
+This web app plans a clinic day with time windows, priorities, doctor hours and limited rooms. When something changes, an agent repairs the plan while respecting confirmed appointments. For bigger changes it compares two plans, and staff choose.
 
 ## Features
 
 - Staff and patient accounts with login
 - Patients say when they are free and get a time, or join the waiting list
 - Staff see the schedule, waiting list and every decision with its reason
-- Doctor absences: see the new plan first, then approve it
+- Fair changes: one booking can move at most 2 less urgent patients, and nobody loses their slot
+- A before and after table for every change
+- Patients see when their time changed, and staff get a list of patients to inform
+- Doctor absences and re-planning: compare two plans and choose one
 - Undo for the last staff change
 - Calendar export (`.ics`) for one appointment or the whole day
 - Comparison with first come, first served, with an experiment you can run live
