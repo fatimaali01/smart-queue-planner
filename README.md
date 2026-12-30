@@ -69,12 +69,12 @@ HTML, CSS and JavaScript without frameworks. Data is kept in the browser's `loca
     css/            styling
     js/             planner, database, login and screens
     tests/          tests, baseline and evaluation script
-    docs/           specification, architecture, results
+    docs/           specification, architecture, results, test cases
     samples/        one example input and output
     prototype/      our first version
 
 ## Documents
 
-[Specification](docs/SPEC.md) · [Architecture and course topics](docs/ARCHITECTURE.md) · [Results](docs/RESULTS.md) · [FLOW](FLOW.md) · [DECISIONS](DECISIONS.md) · [AI_USAGE](AI_USAGE.md) · [CONTRIBUTING](CONTRIBUTING.md) · [REFLECTION](REFLECTION.md) · [AGENTS](AGENTS.md)
+[Specification](docs/SPEC.md) · [Architecture and course topics](docs/ARCHITECTURE.md) · [Results](docs/RESULTS.md) · [Test cases](docs/TEST_CASES.md) · [FLOW](FLOW.md) · [DECISIONS](DECISIONS.md) · [AI_USAGE](AI_USAGE.md) · [CONTRIBUTING](CONTRIBUTING.md) · [REFLECTION](REFLECTION.md) · [AGENTS](AGENTS.md)
 
 The project has no environment variables or API keys, so there is no `.env.example`. All sample patients are invented.
