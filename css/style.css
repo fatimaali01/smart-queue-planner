@@ -175,3 +175,6 @@ form.settings { grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px),
 fieldset { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; padding: 0; border: 0; min-width: 0; }
 legend { padding: 0 0 4px; font-weight: 600; color: var(--main); }
 form.settings > label { grid-column: 1 / -1; max-width: 210px; }
+button.danger { margin-top: 14px; background: var(--error); border-color: var(--error); color: #fff; font-weight: 600; }
+button.danger:hover { background: #8c1d17; }
+.saved { max-width: 320px; }

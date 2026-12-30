@@ -1,12 +1,12 @@
 // Handles clicks and forms, then draws the right screen again.
 
 const MENU = {
-  staff: [["schedule", "Schedule"], ["patients", "Patients"], ["doctors", "Doctors"], ["about", "How it works"]],
+  staff: [["schedule", "Schedule"], ["patients", "Patients"], ["doctors", "Doctors"], ["settings", "Settings"], ["about", "How it works"]],
   patient: [["my", "Appointments"], ["about", "How it works"]]
 };
 const SCREENS = {
   schedule: () => scheduleScreen(day), patients: () => patientsScreen(day), doctors: () => doctorsScreen(day),
-  about: aboutScreen, my: myScreen
+  settings: settingsScreen, about: aboutScreen, my: myScreen
 };
 
 const get = id => document.getElementById(id);
@@ -215,6 +215,16 @@ function submitSettings(event) {
   rememberForUndo();
   const changes = saveSettings({ rooms: Number(form.rooms.value), hours });
   showCard({ title: "Hours and rooms saved", ...othersChanged({ changes }, null), canUndo: true });
+}
+
+// ---------- RESET ----------
+async function resetAll() {
+  if (!confirm("Reset all data? Every request, absence and new patient account will be removed.")) return;
+  rememberForUndo();
+  await resetDb();
+  sessionStorage.setItem("userId", db.users[0].id); // stay logged in as staff
+  day = dayText(1);
+  showCard({ title: "All data is reset", text: "Press Undo if this was a mistake. It works until your next change.", canUndo: true });
 }
 
 // ---------- DOCTOR ABSENCE ----------

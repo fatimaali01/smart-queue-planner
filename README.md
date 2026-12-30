@@ -17,6 +17,7 @@ This web app plans a clinic day with time windows, priorities, doctor hours and 
 - A before and after table for every change
 - Patients see when their time changed, and staff get a list of patients to inform
 - Staff can change the number of rooms and each doctor's working hours
+- Settings screen to reset all data to the start
 - Doctor absences: see two possible plans and choose one
 - Undo for the last staff change
 - Waiting patients are offered a free slot with another doctor
@@ -39,7 +40,7 @@ If your browser blocks local files, run a small server in this folder and open h
 | Staff | staff@clinic.test | staff1234 |
 | Patient | patient@clinic.test | patient1234 |
 
-These are created the first time the app opens. There are no patients yet, so add your own. To start again, delete the `smartqueue` entry from the browser's local storage.
+These are created the first time the app opens. There are no patients yet, so add your own. To start again, log in as staff and use **Settings → Reset all data**.
 
 ## Tests and evaluation
 

@@ -38,6 +38,10 @@ Nothing is saved before staff choose.
 
 `submitSettings` reads the form and `saveSettings` stores it. Then `replan` runs for every future day with bookings. `keepValidSlots` keeps appointments that are still possible, urgent patients first, and A* looks for new slots for the others. Staff see all changes and can undo.
 
+## Reset
+
+`resetAll` asks for confirmation, then `resetDb` saves an empty database with default hours, 2 rooms and the two demo accounts. The first start of the app uses the same function. Undo works until the next change.
+
 ## Data
 
 One JSON object with `users`, `requests`, `plans` (one per date), `absences`, `settings` (rooms and hours) and `log`. A plan looks like `{ "12": { "doctorId": 1, "start": 570 } }`, where 570 is 9:30.

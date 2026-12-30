@@ -31,6 +31,11 @@ async function loadDb() {
     db = JSON.parse(saved);
     return;
   }
+  await resetDb();
+}
+
+// Back to the start: no patients, default hours and rooms, two demo accounts.
+async function resetDb() {
   db = emptyDb();
   await addUser("Clinic Staff", "staff@clinic.test", "staff1234", "staff");
   await addUser("Ayesha Noor", "patient@clinic.test", "patient1234", "patient");

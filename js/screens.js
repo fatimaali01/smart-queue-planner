@@ -240,6 +240,18 @@ function noticeText(notice) {
   return `${time(notice.old)} &rarr; <b>${time(notice.now)}</b>`;
 }
 
+// ---------- STAFF: SETTINGS ----------
+function settingsScreen() {
+  const patients = db.users.filter(u => u.role === "patient").length;
+  return `<div class="head"><div><h1>Settings</h1><p>Manage the data saved in this browser.</p></div></div>
+    <section><h2>Saved data</h2><dl class="saved"><dt>Appointment requests</dt><dd>${db.requests.length}</dd>
+      <dt>Doctor absences</dt><dd>${db.absences.length}</dd><dt>Patient accounts</dt><dd>${patients}</dd>
+      <dt>Rooms</dt><dd>${roomCount()}</dd></dl></section>
+    <section><h2>Reset all data</h2>
+      <p>This removes all requests, absences, decisions and new patient accounts. Rooms and working hours go back to default. Only the two demo accounts stay.</p>
+      <button class="danger" onclick="resetAll()">Reset all data</button></section>`;
+}
+
 // ---------- ABOUT ----------
 function aboutScreen() {
   const table = (title, rows) => `<section><h2>${title}</h2><table class="about">${rows.map(([a, b]) => `<tr><th>${a}</th><td>${b}</td></tr>`).join("")}</table></section>`;
