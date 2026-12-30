@@ -165,6 +165,19 @@ function submitRequest(event) {
   });
 }
 
+function takeOtherDoctor(id) {
+  const isStaff = currentUser().role === "staff";
+  const request = db.requests.find(r => r.id === id);
+  rememberForUndo();
+  const decision = acceptAnyDoctor(id);
+  confirmNotice(id); // they chose this slot, so nobody has to inform them
+  const slot = planOn(request.date)[id];
+  showCard({
+    title: slot ? `${request.name} is booked at ${slotText(slot)}` : `${request.name} is still on the waiting list`,
+    ...(isStaff ? othersChanged(decision, id) : {}), canUndo: isStaff, warn: !slot
+  });
+}
+
 function cancelFromStaff(id) {
   const name = db.requests.find(r => r.id === id).name;
   rememberForUndo();
@@ -269,6 +282,30 @@ function runExperiment() {
       ${search.map(s => `<tr><td>${s.name}</td><td>${s.nodes.toFixed(1)}</td><td>${s.solved} of ${s.days}</td></tr>`).join("")}</tbody></table></div>`;
   }, 50);
 }
+
+// ---------- OTHER TABS ----------
+// The browser sends this event when another tab saves the database.
+window.addEventListener("storage", event => {
+  if (event.key !== DB_KEY || !event.newValue) return;
+  db = JSON.parse(event.newValue);
+  undoCopy = null; // undoing now would delete the other tab's change
+  pending = null;
+  if (card) card.canUndo = false;
+  if (get("app").hidden) return;
+  if (!currentUser()) return start();
+
+  // Draw the screen again, but keep what the user is typing and the scroll position.
+  const position = window.scrollY;
+  const typed = [...document.querySelectorAll("#screen form")].map(f => [f.id, [...new FormData(f)]]);
+  const active = document.activeElement;
+  const focus = active && active.form ? [active.form.id, active.name] : null;
+  show(screen);
+  for (const [id, fields] of typed) {
+    for (const [name, value] of fields) if (get(id)) get(id).elements[name].value = value;
+  }
+  if (focus && get(focus[0]) && focus[1]) get(focus[0]).elements[focus[1]].focus();
+  window.scrollTo(0, position);
+});
 
 // ---------- START ----------
 loadDb().then(() => {
