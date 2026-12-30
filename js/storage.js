@@ -23,7 +23,7 @@ function newId() {
   return db.nextId++;
 }
 
-// Loads the database, or creates it with a staff account and a sample day.
+// Loads the database, or creates an empty one with two demo accounts.
 async function loadDb() {
   const saved = localStorage.getItem(DB_KEY);
   if (saved) {
@@ -33,7 +33,6 @@ async function loadDb() {
   db = emptyDb();
   await addUser("Clinic Staff", "staff@clinic.test", "staff1234", "staff");
   await addUser("Ayesha Noor", "patient@clinic.test", "patient1234", "patient");
-  loadSampleDay(dayText(1), 18, 6);
   saveDb();
 }
 

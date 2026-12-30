@@ -37,7 +37,7 @@ If your browser blocks local files, run a small server in this folder and open h
 | Staff | staff@clinic.test | staff1234 |
 | Patient | patient@clinic.test | patient1234 |
 
-These are created the first time the app opens, together with a sample day for tomorrow. To start again, delete the `smartqueue` entry from the browser's local storage.
+These are created the first time the app opens. There are no patients yet, so add your own or press **Load sample day**. To start again, delete the `smartqueue` entry from the browser's local storage.
 
 ## Tests and evaluation
 
