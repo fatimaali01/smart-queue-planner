@@ -4,7 +4,7 @@ Fill this in with what each person really did. It should match the commit histor
 
 | Member | GitHub account | Responsible for | Work done |
 |---|---|---|---|
-| Fatima Ali | _to add_ | _to add_ | Directed the first version built with Claude Code |
+| Fatima Ali | fatimaali01 | _to add_ | Directed the first version built with Claude Code |
 | Hamna | _to add_ | _to add_ | _to add_ |
 | Third member | _to add_ | _to add_ | _to add_ |
 
