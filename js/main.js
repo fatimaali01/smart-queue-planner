@@ -91,6 +91,8 @@ function switchForm() {
   get("loginButton").textContent = registering ? "Create account" : "Log in";
   get("switchButton").textContent = registering ? "I already have an account" : "Create a patient account";
   get("loginPassword").autocomplete = registering ? "new-password" : "current-password";
+  get("loginHint").textContent = registering ? "Then you can request an appointment." : "Clinic staff and patients both log in here.";
+  get("passwordHint").hidden = !registering;
   get("loginError").textContent = "";
 }
 

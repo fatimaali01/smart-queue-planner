@@ -61,13 +61,13 @@ function scheduleScreen(date) {
       <div><b>${Math.round(n.wait)}<small> min</small></b> average wait</div>
       <div><b>${roomCount()}</b> room${roomCount() > 1 ? "s" : ""} for ${DOCTORS.length} doctors</div>
     </div>
-    ${waiting.length || noticesOn(date).length ? `<div class="halves">${waitingList(waiting, plan, problem)}${informList(date)}</div>` : ""}
-    <div class="columns">
+    <div class="columns day">
+      ${waiting.length || noticesOn(date).length ? `<div class="todo">${waitingList(waiting, plan, problem)}${informList(date)}</div>` : ""}
       <section class="schedule">
         <div class="title"><h2>Appointments</h2><span>${pill(1)} ${pill(2)} ${pill(3)}</span></div>
         ${dayGrid(problem, plan)}${dayList(problem, plan)}
       </section>
-      <section><h2>Agent decisions</h2><ol class="log">${log.slice(0, 5).map(logItem).join("")}</ol></section>
+      <section class="decisions"><h2>Agent decisions</h2><ol class="log">${log.slice(0, 5).map(logItem).join("")}</ol></section>
     </div>`;
 }
 
@@ -103,7 +103,7 @@ function movedTag(r) {
   return r.notice.old ? " <i>Moved</i>" : " <i>New</i>";
 }
 
-const ROW = 26; // height of 15 minutes in pixels
+const ROW = 22; // height of 15 minutes in pixels, .lane in style.css draws a line every 4 rows
 
 function dayGrid(problem, plan) {
   const top = t => (t - DAY_START) / STEP * ROW;
@@ -118,7 +118,7 @@ function dayGrid(problem, plan) {
     for (const r of problem.requests) {
       const slot = plan[r.id];
       if (!slot || slot.doctorId !== d.id) continue;
-      html += `<div class="visit ${PRIORITY_NAMES[r.priority].toLowerCase()}" style="top:${top(slot.start) + 1}px;height:${r.minutes / STEP * ROW - 2}px"
+      html += `<div class="visit ${PRIORITY_NAMES[r.priority].toLowerCase()} ${r.minutes > 15 ? "" : "short"}" style="top:${top(slot.start) + 1}px;height:${r.minutes / STEP * ROW - 2}px"
         title="${safe(r.name)}, ${serviceName(r.serviceId)}, ${clock(slot.start)} to ${clock(slot.start + r.minutes)}">
         <b>${safe(r.name)}</b>${movedTag(r)} <span>${clock(slot.start)}${r.minutes > 15 ? ", " + serviceName(r.serviceId) : ""}</span></div>`;
     }
@@ -137,7 +137,9 @@ function dayList(problem, plan) {
 // ---------- STAFF: PATIENTS ----------
 function patientsScreen(date) {
   const plan = planOn(date);
-  const list = requestsOn(date);
+  // Waiting patients first (as time 0), then by appointment time
+  const time = r => plan[r.id] ? plan[r.id].start : 0;
+  const list = [...requestsOn(date)].sort((a, b) => time(a) - time(b) || a.priority - b.priority);
   return `<div class="head"><div><h1>Patients</h1><p>${niceDate(date)}</p></div>${dayBar(date)}</div>
     <div class="columns form-first">
       <section><h2>Add a patient</h2>${requestForm(true)}</section>
@@ -147,22 +149,22 @@ function patientsScreen(date) {
         ${list.map(r => `<tr><td><b>${safe(r.name)}</b><small>${serviceName(r.serviceId)}</small></td><td>${pill(r.priority)}</td>
           <td data-label="Available">${clock(r.from)} to ${clock(r.to)}</td>
           <td data-label="Appointment">${plan[r.id] ? slotText(plan[r.id]) : `<span class="missed">Waiting list</span>`}</td>
-          <td><button onclick="cancelFromStaff(${r.id})" aria-label="Cancel ${safe(r.name)}">Cancel</button></td></tr>`).join("")}</tbody></table>`
+          <td><button class="quiet" onclick="cancelFromStaff(${r.id})" aria-label="Cancel ${safe(r.name)}">Cancel</button></td></tr>`).join("")}</tbody></table>`
           : `<p class="hint">No requests yet. Add the first patient with the form.</p>`}
       </section></div>`;
 }
 
 function requestForm(isStaff) {
-  return `<form id="requestForm" onsubmit="submitRequest(event)" novalidate>
+  return `<form id="requestForm" class="${isStaff ? "staff" : ""}" onsubmit="submitRequest(event)" novalidate>
     <label class="full">Patient name<input name="name" maxlength="40" autocomplete="off" value="${isStaff ? "" : safe(currentUser().name)}"></label>
     ${isStaff
       ? `<label class="full">Priority<select name="priority"><option value="3">Routine</option><option value="2">High</option><option value="1">Urgent</option></select></label>`
       : `<label>Date<input type="date" name="date" min="${dayText(1)}" max="${dayText(30)}" value="${dayText(1)}"></label>
          <label>Age<input type="number" name="age" min="0" max="120" inputmode="numeric"></label>`}
     <label class="full">Service<select name="service">${serviceOptions()}</select></label>
+    <label class="full">Doctor<select name="doctor"><option value="">Any doctor</option>${doctorOptions()}</select></label>
     <label>Available from<select name="from">${timeOptions(DAY_START, DAY_END - 15, 30, DAY_START)}</select></label>
     <label>Finished by<select name="to">${timeOptions(DAY_START + 30, DAY_END, 30, 720)}</select></label>
-    <label class="full">Doctor<select name="doctor"><option value="">Any doctor</option>${doctorOptions()}</select></label>
     <p class="error" role="alert"></p>
     <button class="main">${isStaff ? "Add patient" : "Request appointment"}</button></form>`;
 }
@@ -172,15 +174,16 @@ function doctorsScreen(date) {
   const plan = planOn(date);
   const away = db.absences.filter(a => a.date === date);
   return `<div class="head"><div><h1>Doctors</h1><p>${niceDate(date)}</p></div>${dayBar(date)}</div>
-    <div class="cards3">${clinicDoctors().map(d => `<section><h2>${d.name}</h2>
-      <p>${clock(d.start)} to ${clock(d.end)}, lunch 13:00 to 14:00</p>
+    <div class="cards3">${clinicDoctors().map(d => {
+      const booked = Object.values(plan).filter(s => s.doctorId === d.id).length;
+      return `<section><h2>${d.name}</h2>
+      <p>${clock(d.start)} to ${clock(d.end)}</p>
+      <p>Lunch 13:00 to 14:00</p>
       <p class="hint">${d.services.map(serviceName).join(", ")}</p>
-      <p><b>${Object.values(plan).filter(s => s.doctorId === d.id).length}</b> appointments</p>
+      <p><b>${booked}</b> appointment${booked === 1 ? "" : "s"}</p>
       ${away.filter(a => a.doctorId === d.id).map(a => `<p class="away">Away ${clock(a.from)} to ${clock(a.to)}
-        <button onclick="bringBack(${a.id})">Remove</button></p>`).join("")}</section>`).join("")}</div>
-    <section><h2>Hours and rooms</h2>
-      <p class="hint">Used for every day. If you change them, the agent repairs the days that are already booked.</p>
-      ${settingsForm()}</section>
+        <button onclick="bringBack(${a.id})">Remove</button></p>`).join("")}</section>`;
+    }).join("")}</div>
     <section><h2>Record an absence</h2>
       <p class="hint">The agent shows its new plan first. Nothing changes until you approve it.</p>
       <form id="absenceForm" class="inline" onsubmit="previewAbsence(event)">
@@ -188,7 +191,10 @@ function doctorsScreen(date) {
         <label>Away from<select name="from">${timeOptions(DAY_START, DAY_END - 30, 30, DAY_START)}</select></label>
         <label>Until<select name="to">${timeOptions(DAY_START + 30, DAY_END, 30, 780)}</select></label>
         <button class="main">Preview new plan</button><p class="error" role="alert"></p></form>
-      <div id="preview"></div></section>`;
+      <div id="preview"></div></section>
+    <section><h2>Hours and rooms</h2>
+      <p class="hint">Used for every day. If you change them, the agent repairs the days that are already booked.</p>
+      ${settingsForm()}</section>`;
 }
 
 function settingsForm() {
@@ -284,10 +290,10 @@ function myScreen() {
   const user = currentUser();
   const mine = db.requests.filter(r => r.userId === user.id && r.date >= dayText(0)).sort((a, b) => a.date.localeCompare(b.date));
   return `<div class="head"><div><h1>Hello, ${safe(user.name.split(" ")[0])}</h1><p>Tell us when you are free and we will find the best slot.</p></div></div>
-    ${mine.some(r => r.notice) ? `<p class="changed"><b>One of your appointments has changed.</b> See it under My appointments.</p>` : ""}
-    <div class="columns form-first"><section><h2>Request an appointment</h2>${requestForm(false)}
+    ${mine.some(r => r.notice) ? `<p class="changed"><b>One of your appointments has changed.</b> <a href="#mine">See it under My appointments</a></p>` : ""}
+    <div class="columns my-page"><section><h2>Request an appointment</h2>${requestForm(false)}
       <p class="hint">In an emergency, call the clinic instead of booking here.</p></section>
-    <section><h2>My appointments</h2>${mine.length ? mine.map(ticket).join("")
+    <section id="mine"><h2>My appointments</h2>${mine.length ? mine.map(ticket).join("")
       : `<p class="hint">You have no appointments yet. Send a request and it will show up here.</p>`}</section></div>`;
 }
 
