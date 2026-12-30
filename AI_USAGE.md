@@ -19,6 +19,7 @@ AI wrote most of the first version of the code, tests and documents from our ins
 | "Start on Schedule" (Hamna, redesign) | Slim numbers row, whole day on one screen, lists beside the appointments |
 | "Start on Patients" (Hamna, redesign) | Shorter form, waiting patients first in the list, quieter Cancel buttons |
 | "Start on Doctors" (Hamna, redesign) | Doctors in one row, absence form on top, forms that fit on tablets |
+| "Do login page first" (Hamna, redesign) | Labelled colour boxes, form in a card, password rule shown early |
 
 ## Problems found and corrected
 
