@@ -1,0 +1,39 @@
+# Architecture
+
+```mermaid
+flowchart TD
+  UI[main.js and screens.js<br>clicks, forms, HTML] --> AUTH[auth.js<br>login]
+  UI --> CLINIC[clinic.js<br>book, cancel, absence]
+  CLINIC --> AGENT[agent.js<br>compare two plans]
+  AGENT --> ASTAR[astar.js<br>repair]
+  AGENT --> CSP[csp.js<br>plan whole day]
+  ASTAR --> RULES[constraints.js and cost.js]
+  CSP --> RULES
+  FCFS[fcfs.js<br>baseline] --> RULES
+  EVAL[evaluation.js] --> AGENT
+  EVAL --> FCFS
+  CLINIC --> DB[(storage.js<br>localStorage)]
+  AUTH --> DB
+  UI --> CAL[calendar.js<br>.ics export]
+```
+
+The planner files do not use the page or the database. That is why the same code runs in the browser and in the tests.
+
+## Course topics
+
+| Topic | Role | Where | Evidence |
+|---|---|---|---|
+| Constraint satisfaction | Plans the whole day with backtracking, MRV and forward checking | `js/csp.js`, `js/constraints.js` | Test "backtracking solves a case where first come first served fails"; search effort in RESULTS |
+| Informed search | A* places patients who have no slot without moving anyone else | `js/astar.js` | Test "A* finds the same cost as trying every combination"; A* against uniform-cost search in RESULTS |
+| Agents / PEAS | Utility-based agent that compares two plans | `js/agent.js`, `js/cost.js` | Test "the agent never picks the more expensive plan" |
+
+### PEAS
+
+| | |
+|---|---|
+| Performance | Few missed patients, short waits, few changes |
+| Environment | One clinic day with doctors, rooms and patients |
+| Actuators | Book, move or drop an appointment |
+| Sensors | Requests, cancellations, absences |
+
+Treated as fully observable and deterministic. It changes only between decisions.

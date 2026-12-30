@@ -1,0 +1,142 @@
+{
+  "plan": {
+    "1": {
+      "doctorId": 2,
+      "start": 840
+    },
+    "2": {
+      "doctorId": 1,
+      "start": 660
+    },
+    "3": {
+      "doctorId": 3,
+      "start": 840
+    },
+    "4": {
+      "doctorId": 1,
+      "start": 630
+    },
+    "5": {
+      "doctorId": 1,
+      "start": 600
+    },
+    "6": {
+      "doctorId": 1,
+      "start": 870
+    },
+    "7": {
+      "doctorId": 2,
+      "start": 660
+    },
+    "8": {
+      "doctorId": 3,
+      "start": 600
+    }
+  },
+  "chosen": "Repair with A*",
+  "options": [
+    {
+      "name": "Repair with A*",
+      "plan": {
+        "1": {
+          "doctorId": 2,
+          "start": 840
+        },
+        "2": {
+          "doctorId": 1,
+          "start": 660
+        },
+        "3": {
+          "doctorId": 3,
+          "start": 840
+        },
+        "4": {
+          "doctorId": 1,
+          "start": 630
+        },
+        "5": {
+          "doctorId": 1,
+          "start": 600
+        },
+        "6": {
+          "doctorId": 1,
+          "start": 870
+        },
+        "7": {
+          "doctorId": 2,
+          "start": 660
+        },
+        "8": {
+          "doctorId": 3,
+          "start": 600
+        }
+      },
+      "nodes": 8,
+      "numbers": {
+        "booked": 8,
+        "missed": 0,
+        "urgentMissed": 0,
+        "wait": 26.25,
+        "changed": 0,
+        "cost": 270
+      }
+    },
+    {
+      "name": "Plan whole day with CSP",
+      "plan": {
+        "1": {
+          "doctorId": 2,
+          "start": 840
+        },
+        "2": {
+          "doctorId": 1,
+          "start": 660
+        },
+        "3": {
+          "doctorId": 3,
+          "start": 840
+        },
+        "4": {
+          "doctorId": 1,
+          "start": 630
+        },
+        "5": {
+          "doctorId": 1,
+          "start": 600
+        },
+        "6": {
+          "doctorId": 1,
+          "start": 870
+        },
+        "7": {
+          "doctorId": 2,
+          "start": 660
+        },
+        "8": {
+          "doctorId": 3,
+          "start": 600
+        }
+      },
+      "nodes": 36,
+      "numbers": {
+        "booked": 8,
+        "missed": 0,
+        "urgentMissed": 0,
+        "wait": 26.25,
+        "changed": 0,
+        "cost": 270
+      }
+    }
+  ],
+  "reason": "Both plans cost 270, so the agent kept the repair.",
+  "changes": [
+    "Ayesha booked at 14:00 with Dr. Ahmed Raza",
+    "Bilal booked at 11:00 with Dr. Sara Khan",
+    "Sana booked at 14:00 with Dr. Nadia Malik",
+    "Usman booked at 10:30 with Dr. Sara Khan",
+    "Zainab booked at 10:00 with Dr. Sara Khan",
+    "Hassan booked at 14:30 with Dr. Sara Khan",
+    "Mariam booked at 11:00 with Dr. Ahmed Raza",
+    "Ali booked at 10:00 with Dr. Nadia Malik"
+  ]
+}

@@ -1,0 +1,145 @@
+{
+  "doctors": [
+    {
+      "id": 1,
+      "name": "Dr. Sara Khan",
+      "start": 540,
+      "end": 900,
+      "services": [
+        1,
+        2,
+        4
+      ],
+      "blocked": [
+        {
+          "from": 780,
+          "to": 840
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Dr. Ahmed Raza",
+      "start": 540,
+      "end": 960,
+      "services": [
+        1,
+        2
+      ],
+      "blocked": [
+        {
+          "from": 780,
+          "to": 840
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Dr. Nadia Malik",
+      "start": 600,
+      "end": 960,
+      "services": [
+        3,
+        4
+      ],
+      "blocked": [
+        {
+          "from": 780,
+          "to": 840
+        }
+      ]
+    }
+  ],
+  "requests": [
+    {
+      "id": 1,
+      "name": "Ayesha",
+      "serviceId": 1,
+      "minutes": 30,
+      "priority": 1,
+      "from": 840,
+      "to": 960,
+      "doctorId": 2,
+      "arrival": 1
+    },
+    {
+      "id": 2,
+      "name": "Bilal",
+      "serviceId": 2,
+      "minutes": 15,
+      "priority": 2,
+      "from": 660,
+      "to": 780,
+      "doctorId": null,
+      "arrival": 2
+    },
+    {
+      "id": 3,
+      "name": "Sana",
+      "serviceId": 3,
+      "minutes": 45,
+      "priority": 2,
+      "from": 780,
+      "to": 960,
+      "doctorId": 3,
+      "arrival": 3
+    },
+    {
+      "id": 4,
+      "name": "Usman",
+      "serviceId": 1,
+      "minutes": 30,
+      "priority": 2,
+      "from": 630,
+      "to": 720,
+      "doctorId": null,
+      "arrival": 4
+    },
+    {
+      "id": 5,
+      "name": "Zainab",
+      "serviceId": 1,
+      "minutes": 30,
+      "priority": 1,
+      "from": 600,
+      "to": 720,
+      "doctorId": null,
+      "arrival": 5
+    },
+    {
+      "id": 6,
+      "name": "Hassan",
+      "serviceId": 1,
+      "minutes": 30,
+      "priority": 3,
+      "from": 780,
+      "to": 960,
+      "doctorId": null,
+      "arrival": 6
+    },
+    {
+      "id": 7,
+      "name": "Mariam",
+      "serviceId": 2,
+      "minutes": 15,
+      "priority": 2,
+      "from": 660,
+      "to": 780,
+      "doctorId": null,
+      "arrival": 7
+    },
+    {
+      "id": 8,
+      "name": "Ali",
+      "serviceId": 4,
+      "minutes": 15,
+      "priority": 3,
+      "from": 540,
+      "to": 780,
+      "doctorId": 3,
+      "arrival": 8
+    }
+  ],
+  "rooms": 2,
+  "current": {}
+}

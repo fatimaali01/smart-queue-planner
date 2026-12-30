@@ -35,3 +35,11 @@ for (const row of app.compareSearch(DAYS)) lines.push(`| ${row.name} | ${f(row.n
 
 fs.writeFileSync(path.join(__dirname, "../docs/RESULTS.md"), lines.join("\n") + "\n");
 console.log(lines.join("\n"));
+
+// Also save one small example day as sample input and output.
+const sample = app.sampleProblem(8, 3);
+const decision = app.decide(sample);
+const samples = path.join(__dirname, "../samples");
+fs.mkdirSync(samples, { recursive: true });
+fs.writeFileSync(path.join(samples, "input.json"), JSON.stringify(sample, null, 2) + "\n");
+fs.writeFileSync(path.join(samples, "output.json"), JSON.stringify(decision, null, 2) + "\n");
